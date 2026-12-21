@@ -37,7 +37,7 @@ export default env => {
   L.add('DESIGN YOUR ALIEN', 0.6, 0.07, '#241b4d', '#ffd23f', -0.905, Y + 0.23, 0.27, 0, Math.PI / 2);
   k.puck(0.5, 0.4, 0x5b4fb0, -1.5, 0.2, 0.27); k.puck(0.52, 0.05, 0xff7a4d, -1.5, 0.4, 0.27, { m: 'gloss' }); k.ring(0.44, 0.014, 0x6cf5ff, -1.5, 0.428, 0.27, { m: 'glow', seg: 36 });
   const vals = new Screen(1.14, 0.12, 1536); vals.mesh.position.set(-0.9, Y + 0.11, 0.27); vals.mesh.rotation.y = Math.PI / 2; env.group.add(vals.mesh); k.box(0.03, 0.29, 1.2, 0x3d3560, -0.925, Y + 0.13, 0.27, { m: 'gloss' });
-  const open = o => !o[2] || save.owned.includes(o[2]), zAt = i => 0.27 + 0.48 - i * 0.16;
+  const open = o => typeof o[2] !== 'string' || save.owned.includes(o[2]), zAt = i => 0.27 + 0.48 - i * 0.16;
   function rebuild(first) {
     const ry = me?.rotation.y; if (me) dispose(me); me = makeAlien(save.me); me.position.set(-1.5, 0.43, 0.27); me.rotation.y = ry ?? Math.PI / 2; env.group.add(me); if (!first) { me.userData.squash = 0.6; me.userData.wave = 0.8; me.userData.mood = 1; dressHands(); }
     vals.draw((x, w, h) => { x.fillStyle = '#1b1440'; x.fillRect(0, 0, w, h); x.textAlign = 'center'; x.textBaseline = 'middle'; PARTS.forEach(([key, , list], i) => { const X = w / 2 + (i - 3) * w * 0.16 / 1.14; x.fillStyle = '#fff'; x.font = font(34, 800); x.fillText(list[save.me[key]][0], X, h / 2 + 2, 200); }); });
