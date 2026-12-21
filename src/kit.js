@@ -11,7 +11,9 @@ export const MATS = {
 };
 const q = new THREE.Quaternion(), eu = new THREE.Euler(), m4 = new THREE.Matrix4(), p3 = new THREE.Vector3(), s3 = new THREE.Vector3(), col = new THREE.Color();
 
+const L = (n, min = 6) => Math.max(min, Math.round(n * Kit.lod));   // fewer segments for tiny models
 export class Kit {
+  static lod = 1;
   constructor() { this.parts = { matte: [], gloss: [], glow: [] }; this.base = new THREE.Matrix4(); }
   // everything added inside fn is placed relative to this position / rotation / scale
   at(x, y, z, ry, s, fn) {
@@ -34,13 +36,13 @@ export class Kit {
     g.setAttribute('color', new THREE.BufferAttribute(c, 3));
     this.parts[o.m || 'matte'].push(g); return this;
   }
-  box(w, h, d, c, x, y, z, o = {}) { return this.add(new RoundedBoxGeometry(w, h, d, o.seg ?? 2, Math.min(o.r ?? 0.02, w / 2.01, h / 2.01, d / 2.01)), c, x, y, z, o); }
-  cyl(a, b, h, c, x, y, z, o = {}) { return this.add(new THREE.CylinderGeometry(a, b, h, o.seg ?? 20, 1, !!o.open), c, x, y, z, o); }
-  ball(r, c, x, y, z, o = {}) { return this.add(new THREE.SphereGeometry(r, o.seg ?? 16, o.seg2 ?? 11), c, x, y, z, o); }
-  dome(r, c, x, y, z, o = {}) { return this.add(new THREE.SphereGeometry(r, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2), c, x, y, z, o); }
-  ring(r, t, c, x, y, z, o = {}) { return this.add(new THREE.TorusGeometry(r, t, o.seg2 ?? 7, o.seg ?? 24, o.arc ?? Math.PI * 2), c, x, y, z, { rx: Math.PI / 2, ...o }); }
-  pill(r, h, c, x, y, z, o = {}) { return this.add(new THREE.CapsuleGeometry(r, h, 5, 12), c, x, y, z, o); }
-  lathe(pts, c, x, y, z, o = {}) { return this.add(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), o.seg ?? 28), c, x, y, z, o); }
+  box(w, h, d, c, x, y, z, o = {}) { return this.add(new RoundedBoxGeometry(w, h, d, Kit.lod < 1 ? 1 : o.seg ?? 2, Math.min(o.r ?? 0.02, w / 2.01, h / 2.01, d / 2.01)), c, x, y, z, o); }
+  cyl(a, b, h, c, x, y, z, o = {}) { return this.add(new THREE.CylinderGeometry(a, b, h, L(o.seg ?? 20), 1, !!o.open), c, x, y, z, o); }
+  ball(r, c, x, y, z, o = {}) { return this.add(new THREE.SphereGeometry(r, L(o.seg ?? 16), L(o.seg2 ?? 11, 4)), c, x, y, z, o); }
+  dome(r, c, x, y, z, o = {}) { return this.add(new THREE.SphereGeometry(r, L(20), L(8, 4), 0, Math.PI * 2, 0, Math.PI / 2), c, x, y, z, o); }
+  ring(r, t, c, x, y, z, o = {}) { return this.add(new THREE.TorusGeometry(r, t, L(o.seg2 ?? 7, 4), L(o.seg ?? 24, 8), o.arc ?? Math.PI * 2), c, x, y, z, { rx: Math.PI / 2, ...o }); }
+  pill(r, h, c, x, y, z, o = {}) { return this.add(new THREE.CapsuleGeometry(r, h, L(5, 2), L(12)), c, x, y, z, o); }
+  lathe(pts, c, x, y, z, o = {}) { return this.add(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), L(o.seg ?? 28, 10), o.from ?? 0, o.sweep ?? Math.PI * 2), c, x, y, z, o); }
   // chunky disc with soft edges
   puck(r, h, c, x, y, z, o = {}) {
     const e = Math.min(h / 2, r * 0.3, o.e ?? 0.012);
@@ -95,6 +97,13 @@ export function wrap(c, text, x, y, max, line) {   // centred on y
   const lines = [''];
   for (const w of text.split(' ')) { const t = lines.at(-1) + w + ' '; if (c.measureText(t).width > max && lines.at(-1)) lines.push(w + ' '); else lines[lines.length - 1] = t; }
   lines.forEach((l, i) => c.fillText(l.trim(), x, y + (i - (lines.length - 1) / 2) * line, max));
+}
+// Squash a whole model into a few meshes (for shop dolls)
+export function freeze(obj, scale, dy) {
+  const g = new THREE.Group(), by = new Map(), f = new THREE.Matrix4().makeScale(scale, scale, scale).setPosition(0, dy, 0); obj.updateMatrixWorld(true);
+  obj.traverse(o => { if (o.isMesh) { const q = o.geometry.clone().applyMatrix4(o.matrixWorld).applyMatrix4(f); by.has(o.material) ? by.get(o.material).push(q) : by.set(o.material, [q]); } });
+  for (const [m, l] of by) { const x = new THREE.Mesh(mergeGeometries(l), m); l.forEach(q => q.dispose()); x.castShadow = m !== MATS.glow; g.add(x); }
+  dispose(obj); return g;
 }
 export function dispose(obj) {
   obj.traverse(o => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); if (o.userData.ownMat) { o.material.map?.dispose(); o.material.dispose(); } });

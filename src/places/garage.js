@@ -48,7 +48,7 @@ export default env => {
     },
     follow(a, t) {   // the driver sits in the saucer
       const bob = Math.sin(t * 2) * 0.006; ship.position.set(a.position.x, 1 + bob + (api.S.phase === 'leaving' ? a.position.x * 0.5 : 0), -1.02); a.position.y = ship.position.y + 0.06; a.position.z = -1.02;
-      sock.forEach((it, i) => { if (it) { it.mesh.position.copy(at(i)); it.mesh.position.y += it.def.h / 2 - 0.01; } }); body.position.set(0, api.S.phase === 'waiting' ? 1 : 50, -1.02);
+      sock.forEach((it, i) => { if (it) { it.mesh.position.copy(at(i)); it.mesh.position.y += it.def.h / 2 - 0.01; } }); body.position.set(0, ['chat', 'reply', 'waiting'].includes(api.S.phase) ? 1 : 50, -1.02);
     },
     judge(o) {
       const m = []; [0, 1, 2].forEach(i => { const want = o.parts[i] || o.keep[i], got = sock[i]?.type; if (got !== want) m.push(!got ? `The ${NAMES[i].toLowerCase()} socket is empty!` : got === 'broken' ? 'That part is still broken!' : `Wrong part on the ${NAMES[i].toLowerCase()}!`); });

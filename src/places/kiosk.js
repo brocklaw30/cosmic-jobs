@@ -28,6 +28,7 @@ export function kiosk(env, t, { front = true, title }) {
   if (front) { counter(env, 1.96, 0.5, 0, -0.6, t.base, t.top, t.trim); for (let i = 0; i < 9; i++) k.cyl(0.028, 0.028, 0.76, i % 2 ? t.trim : t.base, -0.88 + i * 0.22, 0.45, -0.855, { seg: 10 }); }
   counter(env, 0.55, 1.25, -0.7, 0.27, t.base, t.top, t.trim); counter(env, 0.55, 1.25, 0.7, 0.27, t.base, t.top, t.trim);
   doors(k, 3, 1.2, -0.442, 0.27, 1, t.base, t.metal); doors(k, 3, 1.2, 0.442, 0.27, -1, t.base, t.metal);
+  if (front) { k.box(5.4, 0.18, 0.9, t.base, 1.6, 0.09, -1.5, { r: 0.04 }); k.box(5.44, 0.04, 0.94, t.trim, 1.6, 0.17, -1.5, { m: 'gloss' }); }   // step for customers
   // side walls, posts and back wall
   for (const s of [-1, 1]) {
     k.box(0.07, 1.02, 1.9, t.wall, s * 1.02, 0.51, 0.1, { r: 0.025 }); k.box(0.11, 0.05, 1.94, t.trim, s * 1.02, 1.04, 0.1, { r: 0.02, m: 'gloss' }); env.solid(0.08, 1.06, 1.9, s * 1.03, 0.53, 0.1);
@@ -68,4 +69,13 @@ export function bubble(env, w, h, x, y, z, ry, px = 512) {
   s.base = (tail, fn, bg = '#fff') => { s.mesh.visible = true; s.draw((c, W, H) => { c.fillStyle = bg; c.beginPath(); c.roundRect(26, 8, W - 52, H - 44, 38); c.fill(); if (tail !== null) { const a = W * tail; c.beginPath(); c.moveTo(a - 24, H - 42); c.lineTo(a - 6, H - 2); c.lineTo(a + 30, H - 42); c.fill(); } c.fillStyle = '#241b4d'; c.textAlign = 'center'; c.textBaseline = 'middle'; fn(c, W, H - 36); }); };
   s.say = (text, tail = 0.5, size = 46) => s.base(tail, (c, W, H) => { let z = size + 2, n; do { z -= 2; c.font = font(z, 800); n = 1; let l = ''; for (const w of text.split(' ')) { if (l && c.measureText(l + w + ' ').width > W - 100) { n++; l = ''; } l += w + ' '; } } while (z > 20 && n * z * 1.16 > H - 40); wrap(c, text, W / 2, H / 2 + 4, W - 100, z * 1.16); });
   s.hide = () => { s.mesh.visible = false; }; return s;
+}
+export function heart(c, x, y, s, color) { c.fillStyle = color; c.beginPath(); c.moveTo(x, y + s * 0.45); c.bezierCurveTo(x - s * 0.9, y - s * 0.15, x - s * 0.45, y - s * 0.75, x, y - s * 0.25); c.bezierCurveTo(x + s * 0.45, y - s * 0.75, x + s * 0.9, y - s * 0.15, x, y + s * 0.45); c.fill(); }
+// three floating answers to pick from: touch one, point and pull the trigger, click, or press 1-3
+export function choices(env, z, pick) {
+  const W = 0.66, H = 0.095, list = [0, 1, 2].map(i => { const s = new Screen(W, H, 768), b = env.panel(s.mesh, W, H, () => pick(i)); b.g.position.set(0, 1.185 - i * 0.108, z); b.s = s; return b; });
+  return {
+    show(texts, armed) { list.forEach((b, i) => { b.on = b.g.visible = true; b.armed = armed; b.s.draw((c, w, h) => { c.fillStyle = '#ffd23f'; c.beginPath(); c.roundRect(3, 3, w - 6, h - 6, 34); c.fill(); c.fillStyle = '#241b4d'; c.beginPath(); c.roundRect(9, 9, w - 18, h - 18, 28); c.fill(); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(58, h / 2, 31, 0, 7); c.fill(); c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillStyle = '#241b4d'; c.font = font(42); c.fillText(i + 1, 58, h / 2 + 3); c.fillStyle = '#fff'; c.textAlign = 'left'; c.font = font(38, 800); c.fillText(texts[i], 108, h / 2 + 3, w - 135); }); }); },
+    hide() { list.forEach(b => { b.on = b.g.visible = false; b.inside.clear(); }); }, list,
+  };
 }

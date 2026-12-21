@@ -1,7 +1,8 @@
 // Everything you can pick up. r = half width, h = height (metres), css = colour on order lists.
 import * as THREE from 'three';
 import { Kit } from './kit.js';
-import { hatInto, extraInto } from './aliens.js';
+import { hatInto, extraInto, makeDoll, PARTS } from './aliens.js';
+import { save } from './save.js';
 
 const T = 6.283;
 export const ITEMS = {
@@ -51,22 +52,25 @@ const decor = {
   disco: k => { for (let i = 0; i < 70; i++) { const y = 1 - 2 * (i + 0.5) / 70, r = Math.sqrt(1 - y * y), t = i * 2.4; k.box(0.021, 0.021, 0.01, [0xffffff, 0xbfe9ff, 0xffc4ec, 0xe6ecff][i % 4], Math.sin(t) * r * 0.075, y * 0.075, Math.cos(t) * r * 0.075, { ry: t, r: 0.002, seg: 1, m: i % 5 ? 'gloss' : 'glow' }); } k.ball(0.074, 0x9aa0b8, 0, 0, 0, { m: 'gloss' }); k.cyl(0.012, 0.012, 0.03, 0x555566, 0, 0.09, 0); },
   pet: k => { k.puck(0.07, 0.02, 0x3f3a66, 0, -0.09, 0); k.puck(0.062, 0.02, 0xe9c08a, 0, -0.075, 0); k.at(0, -0.035, 0, -0.8, 1.05, () => ITEMS.slug.make(k)); k.ring(0.066, 0.004, 0xbfe9ff, 0, 0.06, 0, { m: 'gloss' }); k.puck(0.07, 0.016, 0x3f3a66, 0, 0.07, 0); for (let i = 0; i < 4; i++) k.cyl(0.004, 0.004, 0.14, 0xbfe9ff, Math.cos(i * 1.57 + 0.78) * 0.065, 0, Math.sin(i * 1.57 + 0.78) * 0.065, { m: 'gloss', seg: 6 }); },
 };
-export const PRODUCTS = [
-  ['chef', 'Chef hat', 30, 'hat', 4], ['tophat', 'Top hat', 40, 'hat', 5], ['cowboy', 'Cowboy hat', 45, 'hat', 6], ['propeller', 'Propeller cap', 60, 'hat', 7], ['crown', 'Crown', 200, 'hat', 8],
-  ['bowtie', 'Bow tie', 25, 'extra', 2], ['scarf', 'Cosy scarf', 30, 'extra', 3], ['shades', 'Sunglasses', 35, 'extra', 4],
-  ['stripes', 'Stripy skin', 50, 'pattern', 3], ['gold', 'Gold skin', 250, 'color', 8],
-  ['plant', 'Space plant', 30, 'decor'], ['lamp', 'Lava lamp', 40, 'decor'], ['boombox', 'Boombox', 60, 'decor'], ['pet', 'Pet slug', 80, 'decor'], ['disco', 'Disco ball', 120, 'decor'],
-].map(([id, name, price, kind, index]) => ({ id, name, price, kind, index }));
-for (const p of PRODUCTS) ITEMS['p_' + p.id] = {
-  name: p.name, r: 0.07, h: 0.16, product: p, make: k => {
-    if (p.kind === 'hat') k.at(0, -0.06, 0, 0, 0.6, () => hatInto(k, p.index, 0));
-    else if (p.id === 'bowtie') k.at(0, 0, 0, 0, 1.2, () => extraInto(k, 2, 0, 0, 0.2));
-    else if (p.id === 'scarf') k.at(0, 0.05, 0, 0, 0.55, () => extraInto(k, 3, 0, 0.15, 0.15));
-    else if (p.id === 'shades') { for (const s of [-1, 1]) k.box(0.075, 0.05, 0.014, 0x1c1830, s * 0.042, 0, 0, { r: 0.006, m: 'gloss' }); k.box(0.17, 0.012, 0.016, 0xff4fa0, 0, 0.025, 0, { r: 0.004, m: 'gloss' }); }
-    else if (p.kind === 'pattern' || p.kind === 'color') { const c = p.id === 'gold' ? 0xe8a80c : 0xb98bff; k.lathe([[0.0001, -0.07], [0.045, -0.07], [0.05, 0.02], [0.02, 0.05], [0.0001, 0.05]], c, 0, 0, 0, { m: 'gloss' }); if (p.id !== 'gold') for (const y of [-0.05, -0.02, 0.01]) k.cyl(0.051, 0.0505, 0.012, 0x5b2fb0, 0, y, 0); k.puck(0.02, 0.03, 0xffffff, 0, 0.062, 0); }
-    else decor[p.id](k);
-  },
+// Prices, in the same order as the lists in aliens.js (0 = free, never sold)
+const PRICES = {
+  outfit: [0, 45, 50, 90, 80, 100, 40, 120, 70], hat: [0, 15, 20, 20, 30, 40, 45, 60, 200], extra: [0, 10, 25, 30, 35],
+  body: [40, 40, 40, 40, 40], eyes: [30, 30, 30, 45], mouth: [20, 20, 20, 25], color: [25, 25, 25, 25, 25, 25, 25, 25, 250], pattern: [0, 30, 25, 50],
 };
+export const PRODUCTS = [];
+for (const [key, , list] of PARTS) list.forEach((o, i) => { if (PRICES[key][i]) PRODUCTS.push({ id: `${key}_${i}`, name: o[0], price: PRICES[key][i], kind: key, index: i }); });
+for (const [n, name, price] of [['plant', 'Space plant', 30], ['lamp', 'Lava lamp', 40], ['boombox', 'Boombox', 60], ['pet', 'Pet slug', 80], ['disco', 'Disco ball', 120]]) PRODUCTS.push({ id: 'decor_' + n, name, price, kind: 'decor', decor: n });
+export const DEPARTMENTS = [['OUTFITS', ['outfit']], ['HATS', ['hat']], ['EXTRAS', ['extra']], ['BODIES', ['body', 'eyes', 'mouth']], ['SKINS', ['color', 'pattern']], ['SHIP', ['decor']]];
+for (const p of PRODUCTS) {
+  const d = ITEMS['p_' + p.id] = { name: p.name, r: 0.07, h: 0.16, product: p };
+  if (p.kind === 'decor') d.make = k => decor[p.decor](k);
+  else if (p.kind === 'hat') d.make = k => k.at(0, -0.06, 0, 0, 0.6, () => hatInto(k, p.index, 0));
+  else if (p.id === 'extra_2') d.make = k => k.at(0, 0, 0, 0, 1.2, () => extraInto(k, 2, 0, 0, 0.2));
+  else if (p.id === 'extra_3') d.make = k => k.at(0, 0.05, 0, 0, 0.55, () => extraInto(k, 3, 0, 0.15, 0.15));
+  else if (p.id === 'extra_1') d.make = k => k.box(0.13, 0.075, 0.015, 0xffffff, 0, 0, 0, { r: 0.006 }).box(0.13, 0.024, 0.017, 0xe8447a, 0, 0.026, 0.001, { r: 0.004 });
+  else if (p.id === 'extra_4') d.make = k => { for (const s of [-1, 1]) k.box(0.075, 0.05, 0.014, 0x1c1830, s * 0.042, 0, 0, { r: 0.006, m: 'gloss' }); k.box(0.17, 0.012, 0.016, 0xff4fa0, 0, 0.025, 0, { r: 0.004, m: 'gloss' }); };
+  else d.build = () => makeDoll({ ...save.me, ...(p.kind === 'outfit' ? { extra: 0 } : p.kind === 'pattern' || p.kind === 'color' ? { outfit: 0 } : {}), [p.kind]: p.index });   // a mini you, trying it on
+}
 
 const cache = {};
 const PATTY = new Kit().puck(0.062, 0.024, 0xffffff, 0, 0, 0, { e: 0.009 }); for (let i = 0; i < 12; i++) PATTY.ball(0.008, 0xdddddd, Math.cos(i * 2.4) * (0.012 + i * 0.0035), 0.0105, Math.sin(i * 2.4) * (0.012 + i * 0.0035), { sy: 0.5, seg: 7, seg2: 5 });
@@ -75,6 +79,7 @@ const FIZZ = new THREE.CylinderGeometry(0.033, 0.027, 1, 16), FIZZM = new THREE.
 export function makeItem(type) {
   const g = new THREE.Group();
   if (type === 'patty') { const m = new THREE.Mesh(PG, new THREE.MeshPhongMaterial({ vertexColors: true, color: 0xf08a90, shininess: 30, specular: 0x333333 })); m.name = 'meat'; m.castShadow = true; m.userData.shared = m.userData.ownMat = true; g.add(m); return g; }
+  if (ITEMS[type].build) return ITEMS[type].build();
   if (!cache[type]) { const k = new Kit(); ITEMS[type].make(k); cache[type] = k.build(); }
   for (const m of cache[type].children) { const c = m.clone(); c.userData.shared = true; g.add(c); }
   if (type === 'cup') { const f = new THREE.Mesh(FIZZ, FIZZM); f.name = 'fizz'; f.visible = false; f.userData.shared = true; g.add(f); }

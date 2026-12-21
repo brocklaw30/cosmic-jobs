@@ -1,15 +1,17 @@
 // Aliens: customers, the boss, the shopkeeper, and you.
 import * as THREE from 'three';
-import { Kit } from './kit.js';
+import { Kit, freeze } from './kit.js';
 
-export const COLORS = [['Lime', 0x86d94e], ['Bubblegum', 0xff86bf], ['Sky', 0x4fbcf5], ['Tangerine', 0xff9a3a], ['Grape', 0xa67cf5], ['Lemon', 0xf5dc3f], ['Mint', 0x4fd9b0], ['Coral', 0xff6f61], ['Solid gold', 0xe8a80c, 'gold']];
+export const COLORS = [['Lime', 0x86d94e], ['Bubblegum', 0xff86bf], ['Sky', 0x4fbcf5], ['Tangerine', 0xff9a3a], ['Grape', 0xa67cf5], ['Lemon', 0xf5dc3f], ['Mint', 0x4fd9b0], ['Coral', 0xff6f61], ['Solid gold', 0xe8a80c]];
 export const BODIES = [['Bean', 1.5, [0.17, 0.27, 0.29, 0.28, 0.27, 0.25, 0.22]], ['Pear', 1.45, [0.24, 0.36, 0.36, 0.29, 0.23, 0.22, 0.2]], ['Noodle', 1.72, [0.17, 0.23, 0.21, 0.19, 0.2, 0.22, 0.2]], ['Dumpling', 1.32, [0.24, 0.38, 0.42, 0.42, 0.39, 0.34, 0.28]], ['Bighead', 1.55, [0.15, 0.22, 0.2, 0.22, 0.34, 0.37, 0.33]]];
 export const EYES = [['One big'], ['Two'], ['Three'], ['On stalks']];
 export const MOUTHS = [['Smile'], ['Big grin'], ['Little o'], ['Snaggletooth']];
-export const PATTERNS = [['Plain'], ['Spots'], ['Freckles'], ['Stripes', 0, 'stripes']];
-export const HATS = [['No hat'], ['Antennae'], ['Head spikes'], ['Party hat'], ['Chef hat', 0, 'chef'], ['Top hat', 0, 'tophat'], ['Cowboy hat', 0, 'cowboy'], ['Propeller cap', 0, 'propeller'], ['Crown', 0, 'crown']];
-export const EXTRAS = [['Nothing'], ['Name badge'], ['Bow tie', 0, 'bowtie'], ['Cosy scarf', 0, 'scarf'], ['Sunglasses', 0, 'shades']];
-export const PARTS = [['color', 'Color', COLORS], ['body', 'Body', BODIES], ['eyes', 'Eyes', EYES], ['mouth', 'Mouth', MOUTHS], ['pattern', 'Skin', PATTERNS], ['hat', 'Hat', HATS], ['extra', 'Extra', EXTRAS]];
+export const PATTERNS = [['Plain'], ['Spots'], ['Freckles'], ['Stripes']];
+export const HATS = [['No hat'], ['Antennae'], ['Head spikes'], ['Party hat'], ['Chef hat'], ['Top hat'], ['Cowboy hat'], ['Propeller cap'], ['Crown']];
+export const EXTRAS = [['Nothing'], ['Name badge'], ['Bow tie'], ['Cosy scarf'], ['Sunglasses']];
+// name, main color, sleeve color, sleeve length (0 to 1)
+export const OUTFITS = [['No outfit'], ['Overalls', 0x3f6fd0], ['Racing hoodie', 0xe8335a, 0xe8335a, 0.95], ['Space suit', 0xf2f3fa, 0xf2f3fa, 0.95], ['Superhero', 0x3a55e0, 0x3a55e0, 0.8], ['Tuxedo', 0x2a2740, 0x2a2740, 0.95], ['Beach shirt', 0xff8a3a, 0xff8a3a, 0.4], ['Ball gown', 0xb03fd0, 0xd98af0, 0.25], ['Dino onesie', 0x3fb85a, 0x3fb85a, 0.95]];
+export const PARTS = [['color', 'Color', COLORS], ['body', 'Body', BODIES], ['eyes', 'Eyes', EYES], ['mouth', 'Mouth', MOUTHS], ['pattern', 'Skin', PATTERNS], ['hat', 'Hat', HATS], ['extra', 'Extra', EXTRAS], ['outfit', 'Outfit', OUTFITS]];
 
 const R = (b, y) => {   // body radius at height y
   const [, H, p] = b, t = THREE.MathUtils.clamp(y / H, 0, 1);
@@ -35,12 +37,26 @@ export function extraInto(k, id, y, z, r) {
   if (id === 3) { k.ring(r * 0.98, 0.042, 0xe8335a, 0, y, z - r, {}); k.box(0.09, 0.26, 0.035, 0xe8335a, 0.08, y - 0.13, z + 0.02, { rx: -0.12 }); for (const d of [0.09, 0.16, 0.22]) k.box(0.092, 0.025, 0.037, 0xffffff, 0.08, y - d, z + 0.023, { rx: -0.12, r: 0.004 }); }
 }
 
+function outfitInto(k, id, rr, H, lift) {
+  const shell = (a, b, c, off = 0.016, o = {}) => { const p = [[rr(H * a) - 0.01, H * a + lift]]; for (let i = 0; i <= 12; i++) { const y = H * (a + (b - a) * i / 12); p.push([rr(y) + off, y + lift]); } p.push([rr(H * b) - 0.01, H * b + lift]); k.lathe(p, c, 0, 0, 0, o); };
+  const patch = (cy, hy, th, c, off = 0.022, round = false, x0 = 0, m = 'matte') => { const g = round ? new THREE.RingGeometry(0.001, 1, 20, 4) : new THREE.PlaneGeometry(2, 2, 8, 8), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const y = H * (cy + a.getY(i) * hy), t = x0 + a.getX(i) * th, q = rr(y) + off; a.setXYZ(i, Math.sin(t) * q, y + lift, Math.cos(t) * q); } g.computeVertexNormals(); k.add(g, c, 0, 0, 0, { m }); };
+  const dot = (y, t, r, c, o = {}) => { const q = rr(H * y) + 0.022; k.ball(r, c, Math.sin(t) * q, H * y + lift, Math.cos(t) * q, { seg: 10, seg2: 7, ...o }); };
+  const c = OUTFITS[id][1];
+  if (id === 1) { shell(0.03, 0.36, c); patch(0.42, 0.1, 0.62, c); patch(0.42, 0.045, 0.3, 0x2f56ab, 0.027); for (const s of [-1, 1]) { patch(0.545, 0.05, 0.09, c, 0.02, false, s * 0.55); dot(0.505, s * 0.55, 0.018, 0xffd23f, { m: 'gloss' }); patch(0.22, 0.06, 0.2, 0x2f56ab, 0.021, false, s * 0.75); } shell(0.345, 0.36, 0x2f56ab, 0.02); }
+  if (id === 2) { shell(0.16, 0.56, c); shell(0.16, 0.19, 0xb81f45, 0.021); k.ring(rr(H * 0.56) + 0.01, 0.04, 0xb81f45, 0, H * 0.56 + lift, 0); patch(0.27, 0.05, 0.6, 0xb81f45); for (const s of [-1, 1]) { patch(0.47, 0.05, 0.02, 0xffffff, 0.024, false, s * 0.22); patch(0.36, 0.19, 0.07, 0xffffff, 0.02, false, s * 1.57); } patch(0.4, 0.035, 0.2, 0xffd23f, 0.024, true); }
+  if (id === 3) { shell(0.03, 0.57, c, 0.02, { m: 'gloss' }); k.ring(rr(H * 0.57) + 0.012, 0.036, 0xff7a4d, 0, H * 0.57 + lift, 0, { m: 'gloss' }); shell(0.29, 0.32, 0xff7a4d, 0.027); patch(0.43, 0.065, 0.42, 0x59617d, 0.032); [0xff5a5a, 0xffd23f, 0x5de06a].forEach((q, i) => dot(0.455, (i - 1) * 0.22, 0.016, q, { m: 'glow' })); patch(0.405, 0.018, 0.3, 0x6cf5ff, 0.036, false, 0, 'glow'); k.box(0.3, 0.42, 0.14, 0xd4d6e4, 0, H * 0.4 + lift, -rr(H * 0.4) - 0.06, { r: 0.05, m: 'gloss' }); }
+  if (id === 4) { shell(0.18, 0.56, c); shell(0.03, 0.2, 0xe8335a, 0.02); shell(0.2, 0.235, 0xffd23f, 0.024, { m: 'gloss' }); patch(0.42, 0.075, 0.4, 0xffd23f, 0.024, true); patch(0.42, 0.045, 0.24, 0xe8335a, 0.028, true); const q = []; for (let i = 0; i <= 10; i++) { const y = H * (0.04 + 0.53 * i / 10); q.push([rr(y) + 0.03 + (1 - i / 10) * 0.13, y + lift]); } for (const l of [q, [...q].reverse()]) k.lathe(l, 0xe8335a, 0, 0, 0, { from: Math.PI * 0.56, sweep: Math.PI * 0.88 }); k.ring(rr(H * 0.56) + 0.012, 0.022, 0xe8335a, 0, H * 0.56 + lift, 0); }
+  if (id === 5) { shell(0.03, 0.56, c); patch(0.42, 0.135, 0.3, 0xffffff, 0.021); for (const s of [-1, 1]) patch(0.45, 0.1, 0.09, 0x141226, 0.026, false, s * 0.33); for (const y of [0.33, 0.39, 0.45]) dot(y, 0, 0.011, 0x141226, { m: 'gloss' }); const z = rr(H * 0.53) + 0.035; for (const s of [-1, 1]) k.cyl(0.014, 0.045, 0.075, 0xe8335a, s * 0.045, H * 0.53 + lift, z, { rz: s * Math.PI / 2, seg: 12, sz: 0.55 }); k.ball(0.018, 0xb81f45, 0, H * 0.53 + lift, z); dot(0.47, 0.62, 0.02, 0xe8335a); }
+  if (id === 6) { shell(0.17, 0.55, c); patch(0.36, 0.19, 0.07, 0xfff1d6, 0.02); for (let i = 0; i < 15; i++) { const t = 0.35 + (i * 2.399) % 5.6, y = 0.2 + (i * 0.618 % 1) * 0.32; for (let j = 0; j < 5; j++) { const a = j * 1.257; dot(y + Math.cos(a) * 0.016, t + Math.sin(a) * 0.08, 0.014, i % 2 ? 0xffffff : 0xffe45c, { seg: 7, seg2: 5 }); } dot(y, t, 0.013, 0xe8335a, { seg: 7, seg2: 5 }); } shell(0.03, 0.18, 0x4fbcf5, 0.018); }
+  if (id === 7) { shell(0.33, 0.52, 0xd98af0); const r = rr(H * 0.33); k.lathe([[r + 0.24, 0.03], [r + 0.25, 0.06], [r + 0.16, H * 0.14], [r + 0.07, H * 0.25], [r + 0.014, H * 0.34]], c, 0, lift - 0.03, 0, { seg: 36 }); for (let i = 0; i < 16; i++) k.ball(0.05, 0xe6a8f8, Math.sin(i * 0.3927) * (r + 0.235), lift + 0.02, Math.cos(i * 0.3927) * (r + 0.235), { seg: 9, seg2: 6 }); shell(0.32, 0.355, 0xffd23f, 0.022, { m: 'gloss' }); for (let i = 0; i < 12; i++) k.ball(0.011, 0xffffff, Math.sin(i * 2.4) * (r + 0.1), lift + H * 0.2, Math.cos(i * 2.4) * (r + 0.1), { m: 'glow', seg: 6, seg2: 5 }); for (let i = 0; i < 9; i++) dot(0.525, (i - 4) * 0.3, 0.015, 0xffffff, { m: 'gloss' }); }
+  if (id === 8) { shell(0.03, 0.57, c); patch(0.3, 0.2, 0.6, 0xc9f0a8, 0.021, true); for (let i = 0; i < 6; i++) { const y = H * (0.12 + i * 0.085); k.cyl(0.002, 0.05, 0.11, 0xffb52e, 0, y + lift, -rr(y) - 0.05, { rx: -Math.PI / 2, seg: 8, sx: 0.5 }); } k.cyl(0.02, 0.13, 0.4, c, 0, H * 0.07 + lift, -rr(H * 0.1) - 0.1, { rx: -1.75, seg: 12 }); k.ring(rr(H * 0.57) + 0.008, 0.03, 0x2f9a48, 0, H * 0.57 + lift, 0); }
+}
 const eyeGeo = r => new Kit().ball(r, 0xffffff, 0, 0, 0, { m: 'gloss', seg: 20, seg2: 14 }).ball(r * 0.56, 0x241540, 0, 0, r * 0.56, { m: 'gloss' }).ball(r * 0.15, 0xffffff, r * 0.2, r * 0.22, r * 1.03, { m: 'glow', seg: 8, seg2: 6 }).build(false);
 
 export function makeAlien(spec, boss = false) {
   const g = new THREE.Group(), body = BODIES[spec.body], H = body[1], c = COLORS[spec.color][1], skin = boss ? 0x7385b8 : c, dark = shade(skin, 0.78), k = new Kit(), rr = y => R(body, y);
   const lift = 0.1, skinM = spec.color === 8 ? 'gloss' : 'matte', prof = [];
-  for (let i = 0; i <= 40; i++) { const y = H * (1 - Math.cos(i / 40 * Math.PI)) / 2; prof.push([Math.max(0.0001, rr(y)), y + lift]); }
+  const rows = Kit.lod < 1 ? 16 : 40; for (let i = 0; i <= rows; i++) { const y = H * (1 - Math.cos(i / rows * Math.PI)) / 2; prof.push([Math.max(0.0001, rr(y)), y + lift]); }
   k.lathe(prof, skin, 0, 0, 0, { m: skinM, seg: 32 });
   // belly patch: follows the curve of the body
   { const by = H * 0.32, d = new THREE.RingGeometry(0.001, 1, 36, 7), a = d.attributes.position;
@@ -48,7 +64,7 @@ export function makeAlien(spec, boss = false) {
     d.computeVertexNormals(); k.add(d, new THREE.Color(skin).lerp(new THREE.Color(0xffffff), 0.6).getHex(), 0, 0, 0); }
   for (const s of [-1, 1]) { k.ball(0.1, dark, s * 0.13, 0.05, 0.06, { sy: 0.55, sz: 1.35 }); for (const t of [-1, 0, 1]) k.ball(0.028, shade(skin, 0.65), s * 0.13 + t * 0.045, 0.035, 0.175, { seg: 8, seg2: 6 }); }
   if (spec.pattern === 1 || spec.pattern === 2) for (let i = 0; i < (spec.pattern === 1 ? 16 : 34); i++) {
-    const a = 0.9 + (i * 2.399) % 4.5, y = H * (0.16 + 0.76 * ((i * 0.618) % 1)), q = spec.pattern === 1 ? 0.03 + (i % 3) * 0.013 : 0.012;
+    const a = 0.9 + (i * 2.399) % 4.5, y = H * (0.16 + 0.76 * ((i * 0.618) % 1)), q = spec.pattern === 1 ? 0.03 + (i % 3) * 0.013 : 0.012; if (spec.outfit && y < H * 0.6) continue;
     k.ball(q, dark, Math.sin(a) * (rr(y) - q * 0.55), y + lift, Math.cos(a) * (rr(y) - q * 0.55), { seg: 10, seg2: 7 });
   }
   if (spec.pattern === 3) for (let i = 1; i < 8; i++) { const y = H * i * 0.115; k.lathe([[rr(y - 0.024) + 0.001, -0.024], [rr(y) + 0.006, 0], [rr(y + 0.024) + 0.001, 0.024]], dark, 0, y + lift, 0, {}); }
@@ -68,8 +84,9 @@ export function makeAlien(spec, boss = false) {
   else { k.pill(0.012, 0.1, 0x3a1030, 0, my, mz, { rz: Math.PI / 2 + 0.12 }); for (const s of [-1, 1]) k.cyl(0.013, 0.002, 0.035, 0xffffff, s * 0.034, my + s * 0.008 + 0.012, mz + 0.012, { rx: Math.PI, seg: 8, m: 'gloss' }); }
   for (const s of [-1, 1]) if (!boss) k.ball(0.032, new THREE.Color(skin).lerp(new THREE.Color(0xff5577), 0.4).getHex(), s * 0.145, my + 0.03, front(0.145, my + 0.03) - 0.02, { sy: 0.6, sz: 0.5 });
   const top = H + lift - 0.05; if (spec.eyes !== 3 || spec.hat > 2) hatInto(k, spec.hat, top);
-  const ny = H * 0.53 + lift, nr = rr(H * 0.53); extraInto(k, spec.extra, ny, nr, nr);
-  if (spec.extra === 1) { k.box(0.13, 0.075, 0.015, 0xffffff, 0.09, ny - 0.05, front(0.09, ny - 0.05) + 0.004, { ry: 0.3, r: 0.006 }); k.box(0.13, 0.022, 0.017, 0xe8447a, 0.09, ny - 0.024, front(0.09, ny - 0.05) + 0.005, { ry: 0.3, r: 0.004 }); }
+  if (spec.outfit) outfitInto(k, spec.outfit, rr, H, lift);
+  const ny = H * 0.53 + lift, nr = rr(H * 0.53) + (spec.outfit ? 0.03 : 0); extraInto(k, spec.extra, ny, nr, nr);
+  if (spec.extra === 1) { k.box(0.13, 0.075, 0.015, 0xffffff, 0.09, ny - 0.05, front(0.09, ny - 0.05) + (spec.outfit ? 0.034 : 0.004), { ry: 0.3, r: 0.006 }); k.box(0.13, 0.022, 0.017, 0xe8447a, 0.09, ny - 0.024, front(0.09, ny - 0.05) + (spec.outfit ? 0.035 : 0.005), { ry: 0.3, r: 0.004 }); }
   if (spec.extra === 4) { const z = (eyes[0]?.position.z ?? 0.2) + 0.09, y = eyes[0]?.position.y ?? ey; for (const s of [-1, 1]) k.box(0.16, 0.1, 0.025, 0x1c1830, s * 0.09, y, z, { r: 0.012, m: 'gloss' }); k.box(0.36, 0.02, 0.028, 0xff4fa0, 0, y + 0.05, z, { r: 0.008, m: 'gloss' }); }
   if (boss) {   // shirt collar, tie and hover chair
     k.ring(rr(H * 0.52) * 0.98, 0.035, 0xffffff, 0, H * 0.52 + lift, 0); const tz = rr(H * 0.4) + 0.012;
@@ -80,6 +97,7 @@ export function makeAlien(spec, boss = false) {
   // arms hang from the shoulders so they can wave
   const arms = [-1, 1].map(s => {
     const a = new Kit(), L = 0.34; a.pill(0.045, L, skin, 0, -L / 2, 0, { m: skinM }); a.ball(0.066, skin, 0, -L - 0.05, 0, { m: skinM }); for (const f of [-1, 0, 1]) a.pill(0.019, 0.035, skin, f * 0.036, -L - 0.115, 0.012, { rz: f * 0.35, m: skinM }); a.pill(0.018, 0.03, skin, -s * 0.06, -L - 0.05, 0.03, { rz: -s * 0.9, m: skinM });
+    const [, , sl, sn] = OUTFITS[spec.outfit || 0]; if (sl) { a.pill(0.054, L * sn, sl, 0, -L * sn / 2, 0); a.ring(0.052, 0.012, new THREE.Color(sl).multiplyScalar(0.8).getHex(), 0, -L * sn - 0.01, 0); }
     if (boss) a.cyl(0.056, 0.06, 0.06, 0xffffff, 0, -L + 0.01, 0);
     if (boss && s < 0) { a.box(0.24, 0.32, 0.02, 0x9a5b2c, 0.02, -L - 0.12, 0.09, { rx: -0.9 }); a.box(0.2, 0.26, 0.01, 0xffffff, 0.02, -L - 0.11, 0.105, { rx: -0.9, r: 0.004 }); }
     const m = a.build(), y = H * 0.5; m.position.set(s * (rr(y) - 0.01), y + lift, 0.02); m.rotation.set(-0.35, 0, s * 0.45); m.userData.s = s; g.add(m); return m;
@@ -102,5 +120,7 @@ export function animateAlien(a, t, dt, target) {
   if (u.brows) u.brows.forEach((b, i) => { b.rotation.z += ((i ? 1 : -1) * (u.mood < 0 ? 0.45 : u.mood > 0 ? -0.25 : 0.12) - b.rotation.z) * Math.min(1, dt * 6); });
 }
 const rnd = n => Math.random() * n | 0;
-export const randomSpec = () => ({ color: rnd(8), body: rnd(5), eyes: rnd(4), mouth: rnd(4), pattern: rnd(4), hat: rnd(9), extra: rnd(4) });
-export const BOSS = { color: 2, body: 3, eyes: 2, mouth: 0, pattern: 0, hat: 0, extra: 0 };
+export const randomSpec = () => ({ color: rnd(8), body: rnd(5), eyes: rnd(4), mouth: rnd(4), pattern: rnd(4), hat: rnd(9), extra: rnd(4), outfit: rnd(9) });
+export const BOSS = { color: 2, body: 3, eyes: 2, mouth: 0, pattern: 0, hat: 0, extra: 0, outfit: 0 };
+// tiny low-detail copy for shop shelves
+export function makeDoll(spec, h = 0.17) { Kit.lod = 0.4; const a = makeAlien(spec), s = h / (a.userData.top + 0.12); Kit.lod = 1; return freeze(a, s, -h / 2); }

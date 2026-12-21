@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { Kit, Labels, dispose, MATS } from './kit.js';
 import { ITEMS, makeItem } from './items.js';
-import { COLORS } from './aliens.js';
+import { COLORS, OUTFITS } from './aliens.js';
 import { sfx, sfx2, startAudio, toggleMusic } from './audio.js';
 import { save } from './save.js';
 
@@ -65,6 +65,11 @@ export class Env {
     const cap = new Kit().lathe([[r, 0], [r, r * 0.35], [r * 0.85, r * 0.6], [0.0001, r * 0.72]], color, 0, 0.004, 0, { m: 'gloss' }).build(); g.add(cap); this.group.add(g);
     const b = { pos: V(x, y, z), r: Math.max(0.045, r + 0.018), action, hold, cap, t: 0, inside: new Set(), press: 0, on: true, g };
     g.traverse(o => { o.userData.button = b; }); this.buttons.push(b); return b;
+  }
+  // a flat floating panel that works as a button (dialogue choices)
+  panel(mesh, w, h, action) {
+    const g = new THREE.Group(); g.add(mesh); this.group.add(g); const b = { pos: g.position, box: [w / 2, h / 2], r: 0.06, action, hold: 0, cap: new THREE.Group(), t: 0, inside: new Set(), press: 0, on: false, g, armed: 0 };
+    g.visible = false; g.traverse(o => { o.userData.button = b; }); this.buttons.push(b); return b;
   }
   finish() { this.group.add(this.kit.build(), this.labels.build()); return this; }
 }
@@ -132,7 +137,7 @@ function updateParticles(dt) { ps.forEach((q, i) => { if (q.l > 0) { q.l -= dt; 
 // ---------- VR hands ----------
 function gloveKit(grab) {
   const c = COLORS[save.me.color][1], k = new Kit(), m = save.me.color === 8 ? 'gloss' : 'matte';
-  k.ball(0.036, c, 0, 0, 0, { sx: 1, sy: 0.72, sz: 1.15, m }); k.cyl(0.028, 0.033, 0.03, 0x3d3560, 0, 0, 0.047, { rx: Math.PI / 2 }); k.ring(0.031, 0.006, 0xffd23f, 0, 0, 0.04, { rx: 0, m: 'gloss' });
+  k.ball(0.036, c, 0, 0, 0, { sx: 1, sy: 0.72, sz: 1.15, m }); k.cyl(0.028, 0.033, 0.03, OUTFITS[save.me.outfit][2] || 0x3d3560, 0, 0, 0.047, { rx: Math.PI / 2 }); k.ring(0.031, 0.006, 0xffd23f, 0, 0, 0.04, { rx: 0, m: 'gloss' });
   for (const f of [-1, 0, 1]) { if (grab) k.pill(0.0125, 0.03, c, f * 0.024, -0.016, -0.042, { rx: 0.35, m }); else { k.pill(0.0125, 0.042, c, f * 0.026, 0.002, -0.056, { rx: Math.PI / 2, rz: 0, ry: 0, m }); k.ball(0.015, c, f * 0.026, 0.002, -0.084, { m }); } }
   return k;
 }
@@ -158,7 +163,9 @@ const rO = V(), rD = V(), rP = V();
 function pointed(h) {
   h.ray.updateWorldMatrix(true, false); h.ray.getWorldPosition(rO); rD.set(0, 0, -1).transformDirection(h.ray.matrixWorld);
   let best = null, bs = 0.24;
-  const test = (o, kind, pos) => { rP.copy(pos).sub(rO); const d = rP.length(); if (d > 1.1 || d < 0.1) return; const a = rP.angleTo(rD); if (a < bs) { bs = a; best = { o, kind, pos }; } };
+  const test = (o, kind, pos) => {
+    if (o.box && Math.abs(rD.z) > 0.05) { const k = (pos.z - rO.z) / rD.z; if (k > 0) pos = V(THREE.MathUtils.clamp(rO.x + rD.x * k, pos.x - o.box[0], pos.x + o.box[0]), THREE.MathUtils.clamp(rO.y + rD.y * k, pos.y - o.box[1], pos.y + o.box[1]), pos.z); }
+    rP.copy(pos).sub(rO); const d = rP.length(); if (d > 1.1 || d < 0.1) return; const a = rP.angleTo(rD); if (a < bs) { bs = a; best = { o, kind, pos }; } };
   for (const it of items) if (canGrab(it)) test(it, 'item', it.mesh.position);
   for (const b of G.env.bins) test(b, 'bin', b.pos);
   for (const b of G.env.buttons) if (b.on && !b.hold && b !== G.place.bell) test(b, 'button', b.pos);
@@ -181,6 +188,8 @@ function handGrab(h) {
   } else take(h, best);
   best.mesh.updateMatrixWorld(); h.offset.copy(h.grip.matrixWorld).invert().multiply(best.mesh.matrixWorld); buzz(h);
 }
+const gap = (b, p) => Math.abs(p.x - b.pos.x) < b.box[0] && Math.abs(p.y - b.pos.y) < b.box[1] && Math.abs(p.z - b.pos.z) < 0.045 ? 0 : 1;
+export const now = () => clock;
 const tM = new THREE.Matrix4(), tS = V(), tV = V();
 function updateHands(t, dt) {
   for (const h of hands) {
@@ -190,8 +199,8 @@ function updateHands(t, dt) {
     if (h.item) { tM.multiplyMatrices(h.grip.matrixWorld, h.offset).decompose(h.item.mesh.position, h.item.mesh.quaternion, tS); track(h, t); }
     if (!h.item) { const f = pointed(h); if (f && f.pos.distanceTo(h.tip) > 0.14) { dot.visible = true; dot.position.copy(f.pos); } }
     for (const b of G.env.buttons) {
-      if (!b.on) continue; const d = Math.min(h.tip.distanceTo(b.pos), h.pos.distanceTo(b.pos));
-      if (d < b.r) { if (!b.inside.has(h)) { b.inside.add(h); if (!b.hold) { press(b); buzz(h, 0.8, 50); } } if (b.hold) { b.t += dt; buzz(h, 0.15, 20); if (b.t > b.hold) { b.t = -99; press(b); buzz(h, 1, 100); } } }
+      if (!b.on) continue; const d = b.box ? gap(b, h.tip) : Math.min(h.tip.distanceTo(b.pos), h.pos.distanceTo(b.pos));
+      if (d < b.r) { if (!b.inside.has(h)) { b.inside.add(h); if (b.box && clock < b.armed) continue; if (!b.hold) { press(b); buzz(h, 0.8, 50); } } if (b.hold) { b.t += dt; buzz(h, 0.15, 20); if (b.t > b.hold) { b.t = -99; press(b); buzz(h, 1, 100); } } }
       else if (d > b.r + 0.02 && b.inside.delete(h)) b.t = 0;
     }
     const ax = h.source.gamepad?.axes || [], sx = ax[2] || 0, sy = ax[3] || 0;
@@ -212,7 +221,7 @@ renderer.xr.addEventListener('sessionend', () => { hands.forEach(h => { release(
 const mouse = { item: null, history: [], look: null, pos: V(0, -9, 0), tip: V(0, -9, 0) }; G.holders.push(mouse);
 const caster = new THREE.Raycaster(), ptr = new THREE.Vector2(), canvas = renderer.domElement; canvas.style.touchAction = 'none';
 const aim = e => { ptr.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); caster.setFromCamera(ptr, camera); };
-const pick = () => caster.intersectObjects([...items.filter(canGrab).map(i => i.mesh), ...G.env.bins.map(b => b.g), ...G.env.buttons.map(b => b.g), ...G.env.surfaces], true)[0];
+const pick = () => caster.intersectObjects([...items.filter(canGrab).map(i => i.mesh), ...G.env.bins.map(b => b.g), ...G.env.buttons.filter(b => b.on).map(b => b.g), ...G.env.surfaces], true)[0];
 canvas.addEventListener('pointerdown', e => {
   if (renderer.xr.isPresenting) return; startAudio(); document.body.classList.add('playing'); canvas.setPointerCapture(e.pointerId); aim(e);
   const hit = pick(), u = hit?.object.userData || {};
@@ -225,7 +234,7 @@ canvas.addEventListener('pointermove', e => {
 });
 for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => { mouse.look = null; release(mouse); });
 const keys = new Set();
-addEventListener('keydown', e => { keys.add(e.code); if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && G.place?.bell) press(G.place.bell); } if (e.code === 'KeyM') { startAudio(); toggleMusic(); } });
+addEventListener('keydown', e => { keys.add(e.code); if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && G.place?.bell) press(G.place.bell); } const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0) G.place?.choose?.(n); if (e.code === 'KeyM') { startAudio(); toggleMusic(); } });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 function updateMouse(t, dt) {
   for (const h of hands) h.glove.visible = false;

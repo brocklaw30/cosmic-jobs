@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import * as core from './core.js';
-import { save, store } from './save.js';
+import { save, store, own, owns, friend } from './save.js';
+import { PEOPLE, SMALLTALK } from './people.js';
+import { PARTS } from './aliens.js';
+import { PRODUCTS } from './items.js';
 import ship from './places/ship.js';
 import cook from './places/cook.js';
 import garage from './places/garage.js';
@@ -28,4 +31,4 @@ else xr.isSessionSupported('immersive-vr').then(ok => {
   };
 }).catch(() => no('VR is blocked here. Open the game in its own browser tab'));
 
-window.cosmic = { ...core, save, store, THREE };   // for poking at the game from the console
+window.cosmic = { ...core, save, store, own, owns, friend, PEOPLE, SMALLTALK, PARTS, PRODUCTS, THREE };   // for poking at the game from the console
