@@ -1,0 +1,71 @@
+// The booth used by every job and the shop, plus speech bubbles.
+import * as THREE from 'three';
+import { Kit, Screen, font, wrap } from '../kit.js';
+import { makeAlien } from '../aliens.js';
+import { toggleMusic } from '../audio.js';
+import { save } from '../save.js';
+import { travel } from '../core.js';
+
+export const Y = 0.9;   // counter height
+export function counter(env, w, d, x, z, base, top, trim) {
+  const k = env.kit;
+  k.box(w - 0.05, Y - 0.1, d - 0.05, base, x, (Y - 0.1) / 2 + 0.05, z, { r: 0.03 }); k.box(w - 0.09, 0.07, d - 0.09, 0x2d2740, x, 0.035, z);
+  k.box(w, 0.05, d, top, x, Y - 0.025, z, { r: 0.018, m: 'gloss' }); k.box(w - 0.02, 0.022, d - 0.02, trim, x, Y - 0.062, z, { r: 0.008 });
+  env.solid(w, 0.9, d, x, Y - 0.45, z);
+}
+function doors(k, n, span, x, z, side, color, knob) {   // cupboard doors on the side that faces you
+  for (let i = 0; i < n; i++) {
+    const p = z - span / 2 + span * (i + 0.5) / n, w = span / n - 0.03;
+    k.box(0.022, 0.58, w, color, x, 0.45, p, { r: 0.012 }); k.box(0.026, 0.46, w - 0.08, new THREE.Color(color).multiplyScalar(1.12).getHex(), x, 0.45, p, { r: 0.012 });
+    k.pill(0.011, 0.07, knob, x + side * 0.026, 0.6, p + w * 0.32, { m: 'gloss' });
+  }
+}
+export function kiosk(env, t, { front = true, title }) {
+  const k = env.kit;
+  // floor: chunky tiles
+  k.box(2.3, 0.05, 2.7, t.dark, 0, -0.022, 0.2, { r: 0.02 });
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 7; j++) k.box(0.345, 0.016, 0.345, (i + j) % 2 ? t.tileA : t.tileB, -0.88 + i * 0.352, 0.002, -0.86 + j * 0.352, { r: 0.007, seg: 1 });
+  if (front) { counter(env, 1.96, 0.5, 0, -0.6, t.base, t.top, t.trim); for (let i = 0; i < 9; i++) k.cyl(0.028, 0.028, 0.76, i % 2 ? t.trim : t.base, -0.88 + i * 0.22, 0.45, -0.855, { seg: 10 }); }
+  counter(env, 0.55, 1.25, -0.7, 0.27, t.base, t.top, t.trim); counter(env, 0.55, 1.25, 0.7, 0.27, t.base, t.top, t.trim);
+  doors(k, 3, 1.2, -0.442, 0.27, 1, t.base, t.metal); doors(k, 3, 1.2, 0.442, 0.27, -1, t.base, t.metal);
+  // side walls, posts and back wall
+  for (const s of [-1, 1]) {
+    k.box(0.07, 1.02, 1.9, t.wall, s * 1.02, 0.51, 0.1, { r: 0.025 }); k.box(0.11, 0.05, 1.94, t.trim, s * 1.02, 1.04, 0.1, { r: 0.02, m: 'gloss' }); env.solid(0.08, 1.06, 1.9, s * 1.03, 0.53, 0.1);
+    for (const z of [-0.84, 1.42]) { k.cyl(0.045, 0.045, 2.5, t.metal, s * 1.02, 1.25, z, { m: 'gloss' }); for (const y of [0.05, 1.1, 2.4]) k.puck(0.065, 0.06, t.trim, s * 1.02, y, z, { m: 'gloss' }); }
+  }
+  k.box(2.1, 2.5, 0.08, t.wall, 0, 1.25, 1.46); env.solid(2.1, 2.5, 0.08, 0, 1.25, 1.48);
+  for (let i = 0; i < 6; i++) k.box(0.3, 2.3, 0.02, i % 2 ? t.wall : t.wall2, -0.875 + i * 0.35, 1.25, 1.415, { r: 0.01 });
+  k.box(1.7, 0.035, 0.24, t.trim, 0, 1.45, 1.3, { m: 'gloss' }); k.box(1.7, 0.035, 0.24, t.trim, 0, 1.85, 1.3, { m: 'gloss' });
+  for (let i = 0; i < 15; i++) { const y = i < 8 ? 1.468 : 1.868, x = -0.74 + (i % 8) * 0.21, c = [0xff6f61, 0xffd23f, 0x4fd9b0, 0xa67cf5, 0x59b8ff][i % 5], h = 0.1 + (i * 7 % 5) * 0.018; k.puck(0.045, h, c, x, y + h / 2, 1.3, { m: 'gloss' }); k.puck(0.036, 0.022, 0xffffff, x, y + h + 0.01, 1.3); }
+  // roof (no shadow, so light gets in), striped awning with round edges, string of lights
+  const r = new Kit(); r.box(2.34, 0.09, 2.6, t.roof, 0, 2.55, 0.28, { r: 0.04 }); r.box(2.1, 0.02, 2.3, 0xfff4e0, 0, 2.5, 0.28);
+  for (let i = 0; i < 11; i++) { const c = i % 2 ? 0xffffff : t.awn, x = -1.05 + i * 0.21; r.box(0.21, 0.022, 0.62, c, x, 2.42, -1.24, { rx: -0.35, r: 0.008 }); r.cyl(0.105, 0.105, 0.022, c, x, 2.29, -1.53, { rx: Math.PI / 2 - 0.1, sz: 1.1 }); }
+  for (let i = 0; i < 14; i++) { const u = i / 13 * 2 - 1; r.ball(0.024, [0xffe45c, 0xff8ad8, 0x7df0ff][i % 3], u * 0.96, 2.17 + 0.08 * Math.abs(Math.sin(u * 4.7)), -0.86, { m: 'glow', seg: 9, seg2: 7 }); }
+  r.lathe([[0.17, -0.08], [0.1, 0.02], [0.02, 0.05]], t.trim, 0, 2.4, 0.2, { m: 'gloss' }); r.ball(0.07, 0xfff6c8, 0, 2.34, 0.2, { m: 'glow' }); env.group.add(r.build(false));
+  k.box(1.72, 0.27, 0.06, t.trim, 0, 2.36, -0.86, { m: 'gloss' });
+  const sign = new Screen(1.62, 0.2, 1024); sign.mesh.position.set(0, 2.36, -0.826); env.group.add(sign.mesh);
+  const board = text => sign.draw((c, w, h) => { c.fillStyle = '#241b4d'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd23f'; c.font = font(62); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, w / 2, h / 2 + 4, w - 40); }); board(title);
+  // way home
+  k.box(0.2, 0.3, 0.05, t.trim, 0.93, 1.33, -0.8, { ry: -0.6 }); env.labels.add('SHIP', 0.15, 0.05, '#fff', '#3d3478', 0.914, 1.44, -0.774, 0, -0.6); env.labels.add('hold', 0.09, 0.035, '#fff', '#3d3478', 0.914, 1.215, -0.774, 0, -0.6);
+  env.button({ x: 0.912, y: 1.32, z: -0.772, r: 0.042, color: 0x4fbcf5, rx: Math.PI / 2, ry: -0.6, hold: 0.6, action: () => travel('ship') });
+  return { board };
+}
+export function radio(env, x, z, ry) {
+  const k = env.kit; k.at(x, Y, z, ry, 1, () => {
+    k.box(0.24, 0.13, 0.1, 0xe8447a, 0, 0.075, 0, { r: 0.03 }); k.box(0.1, 0.03, 0.012, 0xfff0c4, 0, 0.11, 0.05, { r: 0.005 });
+    for (const s of [-1, 1]) { k.puck(0.036, 0.014, 0x2a2140, s * 0.068, 0.062, 0.05, { rx: Math.PI / 2 }); k.puck(0.015, 0.02, 0xffd23f, s * 0.068, 0.062, 0.052, { rx: Math.PI / 2 }); k.box(0.03, 0.016, 0.06, 0x2a2140, s * 0.08, 0.008, 0); }
+    k.cyl(0.003, 0.004, 0.2, 0xd8d8e4, 0.09, 0.23, -0.02, { rz: -0.4, m: 'gloss' }); k.ball(0.009, 0xff5a5a, 0.129, 0.323, -0.02);
+  });
+  env.button({ x, y: Y + 0.145, z, r: 0.02, color: 0x5de06a, action: toggleMusic });
+}
+export function bobble(env, x, z, y = Y) { const a = makeAlien(save.me); a.scale.setScalar(0.15); a.position.set(x, y + 0.03, z); env.group.add(a); env.kit.puck(0.055, 0.03, 0x8a4f2c, x, y + 0.015, z, { m: 'gloss' }); return a; }
+export function bell(env, x, z, action) {
+  const k = env.kit; k.puck(0.062, 0.022, 0x2d2740, x, Y + 0.011, z); env.labels.add('SERVE', 0.13, 0.04, '#241b4d', '#ffd23f', x, Y + 0.003, z + 0.095, -Math.PI / 2);
+  const b = env.button({ x, y: Y + 0.02, z, r: 0.048, ring: 0x2d2740, color: 0xffc21a, action }); b.cap.scale.y = 1.35; b.cap.add(new Kit().puck(0.012, 0.016, 0xffffff, 0, 0.044, 0, { m: 'gloss' }).build()); b.pos.y += 0.04; b.r = 0.075; return b;
+}
+export function bubble(env, w, h, x, y, z, ry, px = 512) {
+  const s = new Screen(w, h, px); s.mesh.position.set(x, y, z); s.mesh.rotation.y = ry; s.mesh.visible = false; env.group.add(s.mesh);
+  s.base = (tail, fn, bg = '#fff') => { s.mesh.visible = true; s.draw((c, W, H) => { c.fillStyle = bg; c.beginPath(); c.roundRect(26, 8, W - 52, H - 44, 38); c.fill(); if (tail !== null) { const a = W * tail; c.beginPath(); c.moveTo(a - 24, H - 42); c.lineTo(a - 6, H - 2); c.lineTo(a + 30, H - 42); c.fill(); } c.fillStyle = '#241b4d'; c.textAlign = 'center'; c.textBaseline = 'middle'; fn(c, W, H - 36); }); };
+  s.say = (text, tail = 0.5, size = 46) => s.base(tail, (c, W, H) => { c.font = font(size, 800); wrap(c, text, W / 2, H / 2 + 4, W - 100, size * 1.16); });
+  s.hide = () => { s.mesh.visible = false; }; return s;
+}

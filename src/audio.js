@@ -47,3 +47,16 @@ export function toggleMusic() {
     step++;
   }, 170);
 }
+// alien chatter: a few quick wobbly notes
+export function babble(pitch = 1, n = 6) { for (let i = 0; i < n; i++) { const f = (170 + Math.random() * 190) * pitch; tone(f, 0.09, { to: f * (0.75 + Math.random() * 0.6), type: 'triangle', vol: 0.2, at: i * 0.095 }); } }
+export const sfx2 = {
+  cash: () => [1200, 1600, 2100].forEach((f, i) => tone(f, 0.18, { type: 'square', vol: 0.06, at: i * 0.07 })),
+  click: () => tone(700, 0.06, { to: 420, type: 'square', vol: 0.08 }),
+  nope: () => { tone(200, 0.14, { type: 'square', vol: 0.08 }); tone(150, 0.2, { type: 'square', vol: 0.08, at: 0.14 }); },
+  warp: () => { tone(90, 1.5, { to: 1400, type: 'sawtooth', vol: 0.09 }); tone(140, 1.5, { to: 2300, type: 'sine', vol: 0.18 }); },
+  land: () => tone(1200, 0.7, { to: 120, vol: 0.2 }),
+  promo: () => [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, 0.24, { type: 'square', vol: 0.07, at: i * 0.11 })),
+  scrub: () => tone(900 + Math.random() * 500, 0.08, { to: 600, vol: 0.12 }),
+  spray: on => loop('spray', on, 7000, 0.16),
+  zap: () => tone(1800, 0.12, { to: 90, type: 'sawtooth', vol: 0.12 }),
+};

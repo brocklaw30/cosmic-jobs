@@ -3,20 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cosmic Grub</title>
+<title>Cosmic Jobs</title>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #120b2e; font-family: system-ui, sans-serif; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #140d38; font-family: "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif; }
   canvas { display: block; }
-  #help { position: fixed; left: 16px; top: 16px; max-width: 300px; padding: 14px 18px; border-radius: 14px; background: #241b4de6; color: #fff; font-size: 14px; line-height: 1.5; pointer-events: none; transition: opacity .6s; }
-  #help h1 { margin: 0 0 6px; font-size: 22px; color: #ffd23f; }
+  #help { position: fixed; left: 16px; bottom: 16px; max-width: 310px; padding: 14px 18px; border-radius: 16px; background: #241b4dee; color: #fff; font-size: 14px; line-height: 1.5; pointer-events: none; transition: opacity .5s; }
+  #help h1 { margin: 0 0 6px; font-size: 24px; color: #ffd23f; }
   .playing #help { opacity: 0; }
+  #vr { position: fixed; right: 16px; bottom: 16px; max-width: 260px; padding: 16px 26px; border: 0; border-radius: 16px; background: #e8335a; color: #fff; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; }
+  #vr:disabled { background: #241b4dcc; font-size: 13px; font-weight: 500; padding: 10px 14px; cursor: default; }
+  #vr:focus-visible { outline: 3px solid #ffd23f; }
 </style>
 </head>
 <body>
-<div id="help"><h1>Cosmic Grub</h1>
-Drag food from the bins on your right. Cook patties on the grill to your left. Stack the burger on the plate, then ring the bell.<br><br>
-<b>Mouse:</b> drag items to move them, drag empty space to look around. <b>A / D</b> turn, <b>Space</b> rings the bell.<br>
-<b>VR:</b> press the button below, then grab with trigger or grip.</div>
+<div id="help"><h1>Cosmic Jobs</h1>
+Pick up a planet, drop it in the bowl, and press TELEPORT to start a job.<br><br>
+<b>Mouse:</b> drag things to move them, drag empty space to look. <b>A / D</b> turn, <b>Space</b> rings the bell, <b>M</b> music.<br>
+<b>VR:</b> grab with trigger or grip. Point at far things and pull the trigger. Right stick turns, left stick changes your height.</div>
+<button id="vr" disabled>Checking for VR...</button>
 <script>/*BUNDLE*/</script>
 </body>
 </html>
