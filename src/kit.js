@@ -22,6 +22,7 @@ export class Kit {
     fn(this); this.base.copy(old); return this;
   }
   add(geo, color, x = 0, y = 0, z = 0, o = {}) {
+    color = this.tint?.[color] ?? color;
     let g = geo.index ? geo.toNonIndexed() : geo.clone();
     for (const n of Object.keys(g.attributes)) if (n !== 'position' && n !== 'normal') g.deleteAttribute(n);
     s3.set(o.sx ?? o.s ?? 1, o.sy ?? o.s ?? 1, o.sz ?? o.s ?? 1);
@@ -62,17 +63,17 @@ export class Kit {
 // All the little labels in a place share one texture
 export class Labels {
   constructor() {
-    this.c = Object.assign(document.createElement('canvas'), { width: 1024, height: 1024 });
+    this.c = Object.assign(document.createElement('canvas'), { width: 1024, height: 2048 });
     this.x = this.c.getContext('2d'); this.px = 0; this.py = 0; this.geos = [];
   }
   add(text, w, h, fg, bg, x, y, z, rx = 0, ry = 0, rz = 0) {
     const H = 72, W = Math.min(1024, Math.round(H * w / h)), c = this.x;
     if (this.px + W > 1024) { this.px = 0; this.py += H + 4; }
-    const X = this.px, Y = this.py; this.px += W + 4;
+    if (this.py + H > 2048) console.error('label sheet full'); const X = this.px, Y = this.py; this.px += W + 4;
     c.fillStyle = bg; c.fillRect(X, Y, W, H); c.fillStyle = fg; c.font = '900 46px "Arial Rounded MT Bold", "Trebuchet MS", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(text, X + W / 2, Y + H / 2 + 3, W - 14);
     const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv;
-    for (let i = 0; i < 4; i++) uv.setXY(i, (X + 0.5 + uv.getX(i) * (W - 1)) / 1024, 1 - (Y + 0.5 + (1 - uv.getY(i)) * (H - 1)) / 1024);
+    for (let i = 0; i < 4; i++) uv.setXY(i, (X + 0.5 + uv.getX(i) * (W - 1)) / 1024, 1 - (Y + 0.5 + (1 - uv.getY(i)) * (H - 1)) / 2048);
     g.applyMatrix4(m4.compose(p3.set(x, y, z), q.setFromEuler(eu.set(rx, ry, rz, 'YXZ')), s3.set(1, 1, 1))); eu.order = 'XYZ';
     this.geos.push(g);
   }

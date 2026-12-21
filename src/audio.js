@@ -58,5 +58,11 @@ export const sfx2 = {
   promo: () => [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, 0.24, { type: 'square', vol: 0.07, at: i * 0.11 })),
   scrub: () => tone(900 + Math.random() * 500, 0.08, { to: 600, vol: 0.12 }),
   spray: on => loop('spray', on, 7000, 0.16),
+  munch: () => [0, 0.13, 0.26].forEach(at => tone(240, 0.08, { to: 90, type: 'square', vol: 0.09, at })),
+  bonk: () => { tone(900, 0.16, { to: 500, type: 'triangle', vol: 0.35 }); tone(180, 0.12, { to: 70, vol: 0.4 }); },
+  hum: on => loop('hum', on, 160, 0.9), whirr: on => loop('whirr', on, 620, 0.45), foam: on => loop('foam', on, 3200, 0.2),
+  swap: () => { tone(120, 0.45, { to: 520, type: 'sawtooth', vol: 0.09 }); tone(900, 0.12, { at: 0.42, vol: 0.2 }); },
+  shrink: () => tone(1500, 0.6, { to: 260, type: 'square', vol: 0.08 }),
+  launch: () => { tone(80, 1.2, { to: 900, type: 'sawtooth', vol: 0.12 }); tone(300, 1.2, { to: 2400, vol: 0.14 }); },
   zap: () => tone(1800, 0.12, { to: 90, type: 'sawtooth', vol: 0.12 }),
 };

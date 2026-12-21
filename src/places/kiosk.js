@@ -20,7 +20,7 @@ function doors(k, n, span, x, z, side, color, knob) {   // cupboard doors on the
     k.pill(0.011, 0.07, knob, x + side * 0.026, 0.6, p + w * 0.32, { m: 'gloss' });
   }
 }
-export function kiosk(env, t, { front = true, title }) {
+export function kiosk(env, t, { front = true, title, back = true, posters = [] }) {
   const k = env.kit;
   // floor: chunky tiles
   k.box(2.3, 0.05, 2.7, t.dark, 0, -0.022, 0.2, { r: 0.02 });
@@ -36,8 +36,11 @@ export function kiosk(env, t, { front = true, title }) {
   }
   k.box(2.1, 2.5, 0.08, t.wall, 0, 1.25, 1.46); env.solid(2.1, 2.5, 0.08, 0, 1.25, 1.48);
   for (let i = 0; i < 6; i++) k.box(0.3, 2.3, 0.02, i % 2 ? t.wall : t.wall2, -0.875 + i * 0.35, 1.25, 1.415, { r: 0.01 });
+  if (back) {
   k.box(1.7, 0.035, 0.24, t.trim, 0, 1.45, 1.3, { m: 'gloss' }); k.box(1.7, 0.035, 0.24, t.trim, 0, 1.85, 1.3, { m: 'gloss' });
   for (let i = 0; i < 15; i++) { const y = i < 8 ? 1.468 : 1.868, x = -0.74 + (i % 8) * 0.21, c = [0xff6f61, 0xffd23f, 0x4fd9b0, 0xa67cf5, 0x59b8ff][i % 5], h = 0.1 + (i * 7 % 5) * 0.018; k.puck(0.045, h, c, x, y + h / 2, 1.3, { m: 'gloss' }); k.puck(0.036, 0.022, 0xffffff, x, y + h + 0.01, 1.3); }
+  }
+  posters.forEach((p, i) => poster(env, p, ...(p.at || [[-0.72, 1.55, 1.4, Math.PI], [0.72, 1.55, 1.4, Math.PI], [0, 2.2, 1.4, Math.PI]][i])));
   // roof (no shadow, so light gets in), striped awning with round edges, string of lights
   const r = new Kit(); r.box(2.34, 0.09, 2.6, t.roof, 0, 2.55, 0.28, { r: 0.04 }); r.box(2.1, 0.02, 2.3, 0xfff4e0, 0, 2.5, 0.28);
   for (let i = 0; i < 11; i++) { const c = i % 2 ? 0xffffff : t.awn, x = -1.05 + i * 0.21; r.box(0.21, 0.022, 0.62, c, x, 2.42, -1.24, { rx: -0.35, r: 0.008 }); r.cyl(0.105, 0.105, 0.022, c, x, 2.29, -1.53, { rx: Math.PI / 2 - 0.1, sz: 1.1 }); }
@@ -78,4 +81,9 @@ export function choices(env, z, pick) {
     show(texts, armed) { list.forEach((b, i) => { b.on = b.g.visible = true; b.armed = armed; b.s.draw((c, w, h) => { c.fillStyle = '#ffd23f'; c.beginPath(); c.roundRect(3, 3, w - 6, h - 6, 34); c.fill(); c.fillStyle = '#241b4d'; c.beginPath(); c.roundRect(9, 9, w - 18, h - 18, 28); c.fill(); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(58, h / 2, 31, 0, 7); c.fill(); c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillStyle = '#241b4d'; c.font = font(42); c.fillText(i + 1, 58, h / 2 + 3); c.fillStyle = '#fff'; c.textAlign = 'left'; c.font = font(38, 800); c.fillText(texts[i], 108, h / 2 + 3, w - 135); }); }); },
     hide() { list.forEach(b => { b.on = b.g.visible = false; b.inside.clear(); }); }, list,
   };
+}
+// a wall poster: [big line, small line, background, text color]
+export function poster(env, { big, small, bg = '#e8335a', fg = '#fff', w = 0.42, h = 0.52 }, x, y, z, ry) {
+  const s = new Screen(w, h, 320); s.draw((c, W, H) => { c.fillStyle = '#fff6e0'; c.fillRect(0, 0, W, H); c.fillStyle = bg; c.fillRect(12, 12, W - 24, H - 24); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = fg; c.font = font(46); wrap(c, big, W / 2, H * 0.4, W - 44, 50); c.font = font(23, 700); wrap(c, small, W / 2, H * 0.8, W - 44, 27); });
+  s.mesh.position.set(x, y, z); s.mesh.rotation.y = ry; env.group.add(s.mesh); return s;
 }

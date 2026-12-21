@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { makeAlien, animateAlien, BOSS } from '../aliens.js';
-import { PEOPLE, SMALLTALK, LEVELS, levelOf } from '../people.js';
+import { PEOPLE, SMALLTALK, LEVELS, levelOf, SAYS, HINTS } from '../people.js';
 import { PRODUCTS } from '../items.js';
 import { dispose, font, wrap, makeWorld } from '../kit.js';
 import { head, items, spawn, dock, removeItem, confetti, puff, world, now } from '../core.js';
@@ -19,7 +19,7 @@ const SPOT = new THREE.Vector3(0, 0, -1.5);
 
 export function makeJob(env, def) {
   env.group.add(makeWorld(def.world));
-  const { board } = kiosk(env, def.theme, { front: def.front !== false, title: def.title });
+  const { board } = kiosk(env, def.theme, { front: def.front !== false, title: def.title, back: def.back, posters: def.posters });
   const order = bubble(env, 0.62, 0.66, 0.76, 1.66, -1.3, -0.42), talk = bubble(env, 0.8, 0.4, -0.95, 2.0, -1.5, 0.45), report = bubble(env, 0.92, 0.8, 0.02, 1.62, -1.15, 0, 768);
   const menu = choices(env, def.front === false ? -0.4 : -0.46, i => choose(i));
   const boss = makeAlien(BOSS, true); boss.position.set(-1.2, 0.36, -1.55); boss.rotation.y = 0.62; env.group.add(boss);
@@ -33,7 +33,9 @@ export function makeJob(env, def) {
   function showOrder() {
     order.base(0.2, (c, W, H) => {
       const f = friend(S.who.id), lv = levelOf(f.p); c.textAlign = 'left'; c.font = font(38); c.fillStyle = '#e8335a'; c.fillText(S.who.name, 50, 46, W - 260); for (let i = 0; i < 5; i++) heart(c, W - 190 + i * 34, 46, 26, i <= lv && f.p > 0 ? '#ff4f7e' : '#ddd6f0');
-      const rows = def.rows(S.order), h = Math.min(76, (H - 150) / rows.length); let y = 76 + h / 2;
+      c.textAlign = 'left'; c.fillStyle = '#6a5fa0'; c.font = font(25, 700); c.fillText(`"${SAYS[S.who.id][def.id]}"`, 50, 86, W - 100);
+      const rows = def.rows(S.order); if (S.who.id === 'bleep') { const l = rows.filter(r => HINTS[r.type]); if (l.length) { const r = l[S.n % l.length]; r.text = `??? (${HINTS[r.type]})`; r.css = '#2d2740'; } }
+      const h = Math.min(68, (H - 175) / rows.length); let y = 106 + h / 2;
       for (const r of rows) { c.font = font(Math.min(42, h * 0.62), 800); if (r.css) { c.fillStyle = r.css; c.beginPath(); c.roundRect(50, y - h * 0.38, r.wide ?? 120, h * 0.76, r.top ? [26, 26, 6, 6] : 10); c.fill(); c.strokeStyle = 'rgba(36,27,77,.25)'; c.lineWidth = 3; c.stroke(); } c.fillStyle = '#241b4d'; c.textAlign = 'left'; c.fillText(r.text, r.css ? 66 + (r.wide ?? 120) : 50, y + 2, W - 100 - (r.css ? (r.wide ?? 120) + 16 : 0)); y += h; }
       // patience meter
       const m = S.mood; c.fillStyle = '#e6e1f5'; c.beginPath(); c.roundRect(50, H - 52, W - 100, 22, 11); c.fill(); c.fillStyle = m > 0.66 ? '#5dc96a' : m > 0.33 ? '#ffb02e' : '#ef4f4f'; c.beginPath(); c.roundRect(50, H - 52, Math.max(22, (W - 100) * m), 22, 11); c.fill();
@@ -63,8 +65,8 @@ export function makeJob(env, def) {
     store();
   }
   function next() {
-    S.order = def.order(rank(), S.n); S.phase = 'arriving'; S.wait = 0; S.hits = 0; S.mood = 1; S.custT = 0; order.hide();
-    if (!S.today.length) S.today = [...PEOPLE].sort(() => Math.random() - 0.5); S.who = S.today.pop(); S.alien = makeAlien(S.who.spec); S.alien.position.set(3.6, 0, SPOT.z); if (def.size) S.alien.userData.size = def.size; env.group.add(S.alien); def.arrive?.(S.order); if (!(S.boardT > 0)) title();
+    S.phase = 'arriving'; S.wait = 0; S.hits = 0; S.mood = 1; S.custT = 0; order.hide();
+    if (!S.today.length) S.today = [...PEOPLE].sort(() => Math.random() - 0.5); S.who = S.today.pop(); S.order = def.order(rank(), S.n, S.who.id); S.alien = makeAlien(S.who.spec); S.alien.position.set(3.6, 0, SPOT.z); if (def.size) S.alien.userData.size = def.size; env.group.add(S.alien); def.arrive?.(S.order); if (!(S.boardT > 0)) title();
   }
   function ring() {
     sfx.bell();
@@ -72,8 +74,8 @@ export function makeJob(env, def) {
     if (S.phase === 'chat' || S.phase === 'reply') return skipChat();
     if (S.phase !== 'waiting') return;
     const miss = def.judge(S.order); if (miss === null) return say(def.emptyLine);
-    const stars = Math.max(1, 5 - miss.length), perfect = !miss.length, happy = Math.round(THREE.MathUtils.clamp(stars * 20 - (1 - S.mood) * 25 - S.hits * 10, 5, 100)), tip = Math.round(happy / 100 * (3 + rank() * 2) + (perfect ? 2 : 0) + Math.max(0, levelOf(friend(S.who.id).p) - 1) * 2);
-    S.happy.push(happy); S.tips += tip; S.n++; if (perfect) S.right++;
+    const stars = Math.max(1, 5 - miss.length), perfect = !miss.length, happy = Math.round(THREE.MathUtils.clamp(stars * 20 - (1 - S.mood) * 25 - S.hits * 10, 5, 100)), tip = Math.round(happy / 100 * (3 + rank() * 2) + (perfect ? 2 : 0) + Math.max(0, levelOf(friend(S.who.id).p) - 1) * 2) * (S.who.id === 'vex' && S.wait < 60 ? 2 : 1);
+    S.happy.push(happy); S.tips += tip; S.n++; if (perfect) { S.right++; def.onPerfect?.(); }
     S.phase = 'react'; S.t = 3; S.alien.userData.mood = perfect ? 1 : -1; S.alien.userData.wave = perfect ? 2.5 : 0;
     say('\u2605'.repeat(stars) + '\u2606'.repeat(5 - stars) + ' ' + (perfect ? one(['Out of this world!', 'Perfect! Wow!', 'I will tell all nine of my moms!', 'Best on the planet!']) : miss[0]) + `  Tip: $${tip}`, 99);
     if (perfect) { sfx.happy(); confetti(new THREE.Vector3(0, 1.5, -1.2)); if (Math.random() < 0.6) bossSay(one(['Hmm. Acceptable.', 'I saw that. Not bad!', 'Keep that up, kid.', 'My tie is tingling with pride.']), 1); }
@@ -107,7 +109,7 @@ export function makeJob(env, def) {
   return {
     api, bell: b, S, choose, menu, def, payday,
     canGrab: it => it === S.pay || def.canGrab(it), onTake: it => def.onTake(it), onGrab: it => { if (it === S.pay) { cash(); S.payT = 1.4; } },
-    snap: it => it.type !== 'paycheck' && def.snap(it), hover: def.hover, exit: cash,
+    snap: it => it.type !== 'paycheck' && def.snap(it), hover: def.hover, keep: it => def.keep?.(it), ate() { bossSay(one(['Did you just EAT the stock?!', 'That was for the customers!', 'Was it at least good?']), -1); }, exit() { cash(); def.exit?.(); },
     update(dt, t) {
       if (S.boardT > 0 && (S.boardT -= dt) <= 0 && S.phase !== 'payday') title();
       S.cool -= dt; def.update(dt, t, S);
@@ -123,7 +125,7 @@ export function makeJob(env, def) {
       if (S.phase === 'arriving') { a.position.x = Math.max(0, a.position.x - dt * 2); if (a.position.x === 0) { custBody.position.set(0, 1.2, SPOT.z); a.userData.wave = 1.2; startChat(); } }
       else if (S.phase === 'reply') { if ((S.t -= dt) <= 0) skipChat(); }
       else if (S.phase === 'waiting') {
-        S.wait += dt; const m = S.wait < 25 + 5 * levelOf(friend(S.who.id).p) ? 1 : Math.max(0, 1 - (S.wait - 25 - 5 * levelOf(friend(S.who.id).p)) / 120), redraw = Math.floor(m * 20) !== Math.floor(S.mood * 20); S.mood = m;
+        S.wait += dt * (S.who.id === 'vex' ? 1.7 : 1); const m = S.wait < 25 + 5 * levelOf(friend(S.who.id).p) ? 1 : Math.max(0, 1 - (S.wait - 25 - 5 * levelOf(friend(S.who.id).p)) / 120), redraw = Math.floor(m * 20) !== Math.floor(S.mood * 20); S.mood = m;
         if (S.custT > 0) { if ((S.custT -= dt) <= 0) showOrder(); } else if (redraw) showOrder();
       } else if (S.phase === 'react') { if ((S.t -= dt) <= 0) { S.phase = 'leaving'; order.hide(); custBody.position.set(0, 1.2, 50); } }
       else if (S.phase === 'leaving') { a.position.x += dt * 2.4; if (a.position.x > 3.8) { dispose(a); S.alien = null; def.left?.(); S.n >= PER_DAY ? payday() : next(); } }

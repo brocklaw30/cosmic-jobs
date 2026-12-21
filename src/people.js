@@ -68,3 +68,22 @@ export const SMALLTALK = [
   ['Is it true your boss sleeps with his eyes open?', [['Only two of them.', 2, 'Ha! So the third one is on duty!'], ['Shhh, he can hear you!', 1, 'Hello, sir! Lovely tie, sir!'], ['No gossip, please.', 0, 'Very professional. Very dull.']]],
   ['You again! I was hoping it would be you.', [['I was hoping it would be YOU!', 2, 'Well, now we are both blushing.'], ['It is always me. I work here.', 1, 'And we are all better for it!'], ['Do I know you?', -2, 'Do you... oh. Oh, that stings.']]],
 ];
+
+// How each regular asks for things, by job. Their taste in orders is in the job files.
+export const SAYS = {
+  zib: { cook: 'Party food! Colors! ALL the colors!', garage: 'It needs a duck. Do not ask why. DUCK!', post: 'Presents for my party! To me, from me!' },
+  morb: { cook: 'Burn it. Like my hopes.', garage: 'More light. The dark is getting smug.', post: 'Fragile. Like all of us.' },
+  gort: { cook: 'A captain-sized meal! Stack it high!', garage: 'She took some hits, but she is a FIGHTER!', post: 'Souvenirs from my many real adventures!' },
+  plip: { cook: 'Just something small. Sorry.', garage: 'Only one thing is broken. I think. Sorry.', post: 'One sock. It fell off a friend.' },
+  vex: { cook: 'Fast food. FAST. I am timing you.', garage: 'More thrusters. Tip is double if you hurry.', post: 'Express! Clock is ticking!' },
+  dod: { cook: 'Breakfast, dearie. Like the old days.', garage: 'I parked in a swamp again, dearie.', post: 'Socks for the grandchildren!' },
+  bleep: { cook: 'One part of my order is CLASSIFIED.', garage: 'One detail is redacted. Stay alert.', post: 'You never saw this parcel.' },
+  oola: { cook: 'Something tropical, baby!', garage: 'Make her beach ready!', post: 'Postcards are boring! Send STUFF!' },
+  krog: { cook: 'MEAT. NO BREAD. BREAD IS FLUFF.', garage: 'KROG SIT ON SAUCER. SAUCER SAD.', post: 'KROG SEND BIG THING. MAKE FIT.' },
+  tik: { cook: 'Make it radioactive. For science!', garage: 'More zap! MORE ZAP!', post: 'Handle with care. It may tick.' },
+};
+export const HINTS = {
+  cheese: 'yellow and melty', lettuce: 'green and leafy', tomato: 'red and juicy', onion: 'makes you cry', slug: 'blue, has eyes', starfruit: 'a yellow star', glowberry: 'pink, glows', milk: 'from the moon', toast: 'hot, square', eggNuked: 'it blinks back',
+  battery: 'has a plus sign', bulb: 'it shines', coil: 'orange rings', thruster: 'red, goes whoosh', dish: 'white, listens', duck: 'it quacks',
+  gem: 'pink, shiny', sock: 'you wear one', globe: 'it snows inside', cactus: 'do not hug it', rock: 'it stares', toot: 'very loud', cow: 'huge, says moo', piano: 'huge, has keys',
+};

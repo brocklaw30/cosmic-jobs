@@ -1,13 +1,14 @@
 // The engine: rendering, physics, VR hands, mouse controls, teleporting.
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { Kit, Labels, dispose, MATS } from './kit.js';
+import { Kit, Labels, dispose, freeze, MATS } from './kit.js';
 import { ITEMS, makeItem } from './items.js';
 import { COLORS, OUTFITS } from './aliens.js';
 import { sfx, sfx2, startAudio, toggleMusic } from './audio.js';
 import { save } from './save.js';
 
 const THROW_POWER = 1.3, GRAB_REACH = 0.13, MAX_LOOSE = 30;
+const DROP_LIFE = 6, KEEP_LIFE = 25;   // seconds until a dropped item vanishes (longer for things you cooked or made)
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 export const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -49,7 +50,7 @@ export class Env {
       k.box(0.016, 0.055, d, tray, x + w / 2 - 0.008, y + 0.028, z, { r: 0.007 }); k.box(0.016, 0.055, d, tray, x - w / 2 + 0.008, y + 0.028, z, { r: 0.007 });
     }
     const n = def.h > 0.05 ? 1 : count;
-    for (let i = 0; i < n; i++) { const m = makeItem(type); m.position.set((i % 2 ? 0.008 : 0), (tray ? 0.021 : 0) + def.h * (i + 0.5), i % 2 ? -0.006 : 0); m.rotation.y = ry + i * 0.7; g.add(m); }
+    const pile = new THREE.Group(); for (let i = 0; i < n; i++) { const m = makeItem(type); m.position.set((i % 2 ? 0.008 : 0), (tray ? 0.021 : 0) + def.h * (i + 0.5), i % 2 ? -0.006 : 0); m.rotation.y = ry + i * 0.7; pile.add(m); } g.add(freeze(pile, 1, 0));   // one mesh per material keeps this fast
     g.position.set(x, y, z); this.group.add(g);
     if (label !== '') {
       const s = side === 'x' ? -1 : 1, text = label || def.bin || def.name;
@@ -79,9 +80,9 @@ export const G = { place: null, env: null, items: [], hands: [], holders: [], he
 export const items = G.items;
 export function spawn(type, pos) {
   const d = ITEMS[type], mesh = makeItem(type); mesh.position.copy(pos); scene.add(mesh);
-  const body = new CANNON.Body({ mass: 0.2, shape: new CANNON.Box(new CANNON.Vec3(d.r * 0.82, d.h / 2, d.r * 0.82)), linearDamping: 0.05, angularDamping: 0.45, allowSleep: true, sleepSpeedLimit: 0.12, sleepTimeLimit: 0.6 });
+  const body = new CANNON.Body({ mass: 0.2, shape: new CANNON.Box(new CANNON.Vec3(d.r * 0.82, d.h / 2, d.r * 0.82)), linearDamping: 0.05, angularDamping: 0.45, allowSleep: true, sleepSpeedLimit: 0.12, sleepTimeLimit: 0.6, collisionFilterGroup: 2, collisionFilterMask: 1 });   // items ignore each other
   body.position.copy(pos); world.addBody(body);
-  const it = { type, def: d, mesh, body, state: 'loose', floor: 0, cook: 0, stage: 'raw', fill: 0 };
+  const it = { type, def: d, mesh, body, state: 'loose', age: 0, size: 1, cook: 0, stage: 'raw', fill: 0 };
   body.item = it; mesh.traverse(o => { o.userData.item = it; }); items.push(it);
   const loose = items.filter(i => i.state === 'loose'); if (loose.length > MAX_LOOSE) removeItem(loose[0]);
   return it;
@@ -91,7 +92,7 @@ export function removeItem(it) {
   dispose(it.mesh); if (it.body.world) world.removeBody(it.body);
   const i = items.indexOf(it); if (i >= 0) items.splice(i, 1); it.state = 'gone';
 }
-export function dock(it) { it.state = 'docked'; if (it.body.world) world.removeBody(it.body); }
+export function dock(it) { it.state = 'docked'; it.mesh.scale.setScalar(it.size); if (it.body.world) world.removeBody(it.body); }
 // food (or parcels) fly to the customer
 export function flyTo(it, target, delay = 0) { dock(it); it.state = 'flying'; it.fly = { from: it.mesh.position.clone(), to: target.clone(), t: -delay }; }
 const canGrab = it => it.state === 'loose' || (it.state === 'docked' && G.place.canGrab?.(it));
@@ -99,7 +100,7 @@ export function take(h, it) {
   if (it.state === 'docked') G.place.onTake?.(it);
   for (const o of G.holders) if (o.item === it) o.item = null;
   if (it.body.world) world.removeBody(it.body);
-  it.state = 'held'; it.floor = 0; h.item = it; h.history = []; sfx.grab(); G.place.onGrab?.(it);
+  it.state = 'held'; it.age = 0; it.mesh.scale.setScalar(it.size); h.item = it; h.history = []; sfx.grab(); G.place.onGrab?.(it); it.fresh = clock;
 }
 export function release(h) {
   const it = h.item; if (!it) return; h.item = null;
@@ -116,10 +117,11 @@ function updateItems(dt) {
     if (it.state === 'loose') {
       m.position.copy(it.body.interpolatedPosition); m.quaternion.copy(it.body.interpolatedQuaternion);
       if (it.body.velocity.length() < 2.5 && G.place.snap?.(it)) { sfx.plop(); continue; }
-      if (m.position.y < 0.3) it.floor += dt;
-      if (it.floor > 6 || Math.abs(m.position.x) + Math.abs(m.position.z) > 30) { puff(m.position, 0xffffff, 4); removeItem(it); }
+      it.age = G.place.keep?.(it) ? 0 : it.age + dt * (m.position.y < 0.3 ? 2 : 1); const left = (it.made ? KEEP_LIFE : DROP_LIFE) - it.age;
+      m.scale.setScalar(it.size * THREE.MathUtils.clamp(left / 0.35, 0.02, 1));
+      if (left <= 0 || Math.abs(m.position.x) + Math.abs(m.position.z) > 30) { puff(m.position, 0xffffff, 4); removeItem(it); }
     } else if (it.state === 'flying') {
-      it.fly.t += dt * 2.2; const k = THREE.MathUtils.clamp(it.fly.t, 0, 1); m.position.lerpVectors(it.fly.from, it.fly.to, k); m.position.y += Math.sin(k * Math.PI) * 0.25; m.scale.setScalar(1 - k * 0.6); m.rotation.y += dt * 8;
+      it.fly.t += dt * 2.2; const k = THREE.MathUtils.clamp(it.fly.t, 0, 1); m.position.lerpVectors(it.fly.from, it.fly.to, k); m.position.y += Math.sin(k * Math.PI) * 0.25; m.scale.setScalar(it.size * (1 - k * 0.6)); m.rotation.y += dt * 8;
       if (k >= 1) removeItem(it);
     }
   }
@@ -196,7 +198,8 @@ function updateHands(t, dt) {
     const dot = dots[hands.indexOf(h)]; dot.visible = false; h.glove.visible = !!h.source; if (!h.source) { h.pos.y = h.tip.y = -9; continue; }
     h.grip.updateWorldMatrix(true, false); h.grip.getWorldPosition(h.pos); h.tip.set(0, 0, -0.075).applyMatrix4(h.grip.matrixWorld);
     h.open.visible = !h.pressed; h.shut.visible = !!h.pressed;
-    if (h.item) { tM.multiplyMatrices(h.grip.matrixWorld, h.offset).decompose(h.item.mesh.position, h.item.mesh.quaternion, tS); track(h, t); }
+    if (h.item) { tM.multiplyMatrices(h.grip.matrixWorld, h.offset).decompose(h.item.mesh.position, h.item.mesh.quaternion, tS); track(h, t);
+      if (h.item.def.food && clock - h.item.fresh > 0.4 && tV.copy(head).setY(head.y - 0.09).distanceTo(h.item.mesh.position) < 0.13) { const it = h.item; sfx2.munch(); puff(it.mesh.position, it.def.css, 8, { speed: 0.4, grav: 2 }); buzz(h, 0.7, 90); removeItem(it); G.place.ate?.(it); } }
     if (!h.item) { const f = pointed(h); if (f && f.pos.distanceTo(h.tip) > 0.14) { dot.visible = true; dot.position.copy(f.pos); } }
     for (const b of G.env.buttons) {
       if (!b.on) continue; const d = b.box ? gap(b, h.tip) : Math.min(h.tip.distanceTo(b.pos), h.pos.distanceTo(b.pos));

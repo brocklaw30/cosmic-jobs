@@ -5,6 +5,7 @@ const fresh = () => ({
   money: 0, day: { cook: 1, garage: 1, post: 1 }, rank: { cook: 0, garage: 0, post: 0 },
   owned: [],          // everything you have, such as 'hat_4' or 'decor_lamp'
   designed: false,    // false until you press DONE on your first, free design
+  ship: 0,            // ship paint
   friends: {},        // points, visits, story progress and flags for each regular
   me: LOOK(),
 });

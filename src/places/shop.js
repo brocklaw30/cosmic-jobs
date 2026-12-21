@@ -42,8 +42,8 @@ export default env => {
     exit: clear, stock, canGrab: () => false,
     snap(it) {
       const p = it.mesh.position, d = it.def.product; if (!d || Math.abs(p.x) > 0.23 || Math.abs(p.z + 0.52) > 0.18 || p.y < Y || p.y > Y + 0.35) return false;
-      if (owns(d.id)) { flyTo(it, home[d.id]); talk('You already have one!'); return true; }
-      if (save.money < d.price) { flyTo(it, home[d.id]); sfx2.nope(); talk(`That is $${d.price}. You need $${d.price - save.money} more. Go earn it!`, -1); return true; }
+      if (owns(d.id)) { flyTo(it, home[d.id] || new THREE.Vector3(0.7, 1, 0.2)); talk('You already have one!'); return true; }
+      if (save.money < d.price) { flyTo(it, home[d.id] || new THREE.Vector3(0.7, 1, 0.2)); sfx2.nope(); talk(`That is $${d.price}. You need $${d.price - save.money} more. Go earn it!`, -1); return true; }
       save.money -= d.price; own(d.id); if (d.kind !== 'decor') save.me[d.kind] = d.index; store(); dock(it); flyTo(it, new THREE.Vector3(0, 1.9, -0.6)); sfx2.cash(); sfx.happy(); confetti(new THREE.Vector3(0, 1.3, -0.7)); money(); talk(nice[d.kind], 1); restock = 0.7; return true;
     },
     update(dt, t) { if (restock > 0 && (restock -= dt) <= 0) stock(dept); animateAlien(keeper, t, dt, head); for (const b of env.bins) b.g.rotation.y = Math.sin(t + b.pos.z * 9) * 0.35; },

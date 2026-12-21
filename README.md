@@ -14,9 +14,9 @@ VR only works from an `https` link like that one. Opening the file directly give
 
 ## Planets
 
-- **Grubulon, Burger Truck Cook:** grill patties (cooked after 6 seconds, burnt after 16), stack burgers, pour drinks.
-- **Rustorb, Saucer Mechanic:** pull out broken parts, plug in new ones, scrub mud, spray paint.
-- **Postopia, Parcel Post Clerk:** pack the box, tap it with the right stamp, add a ribbon.
+- **Grubulon, Cosmic Diner Chef:** grill patties (cooked after 6 seconds, burnt after 16, on fire after 24), raid the fridge behind you, and use the machine station on your left. Its four buttons swap between a radioactive microwave, a blender, a toaster and a sink. Try putting odd things in the microwave.
+- **Rustorb, Saucer Mechanic:** swap broken parts, scrub mud, hammer dents, pour star fuel, spray paint.
+- **Postopia, Parcel Post Clerk:** pack the box, shrink giant items with the shrink ray, stamp it, add a ribbon, pick a destination planet, and launch it.
 - **Zorptown:** buy outfits, hats, extras, body parts, skins, and decorations for your ship.
 
 Each day has five customers. Perfect orders and happy aliens earn tips and promotions, and higher ranks get better wages and harder orders. Throwing things at the boss costs $1 a hit.
@@ -25,9 +25,11 @@ Each day has five customers. Perfect orders and happy aliens earn tips and promo
 
 Your first design is free: pick anything, then press DONE twice to keep it. After that you can only wear what you own, and everything new is sold on Zorptown.
 
+The purple SHIP COLOR button on the ship's right-hand counter repaints your ship.
+
 ## Friends
 
-Ten regulars visit your counter. Every visit starts with a chat where you pick one of three answers. Kind answers, perfect orders and not throwing things at them build friendship. Friends tip more, wait longer, give presents, and tell you more of their story. Ring the bell to skip a chat. Your friends list is on the ship.
+Ten regulars visit your counter, each with their own taste: Morbella wants her patties burnt, Krog refuses bread, and Agent Bleep keeps part of his order classified. Every visit starts with a chat where you pick one of three answers. Kind answers, perfect orders and not throwing things at them build friendship. Friends tip more, wait longer, give presents, and tell you more of their story. Ring the bell to skip a chat. Your friends list is on the ship.
 
 ## Controls
 
@@ -42,6 +44,8 @@ Ten regulars visit your counter. Every visit starts with a chat where you pick o
 | Music | Button on the radio | Button on the radio, or M |
 
 Progress is saved in the browser you play in.
+
+Dropped items vanish after about 6 seconds, or 25 if you cooked or made them. In VR you can eat food by bringing it to your mouth.
 
 ## Change the game
 
