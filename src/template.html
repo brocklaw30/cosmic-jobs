@@ -7,11 +7,13 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #140d38; font-family: "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif; }
   canvas { display: block; }
-  #help { position: fixed; left: 16px; bottom: 16px; max-width: 310px; padding: 14px 18px; border-radius: 16px; background: #241b4dee; color: #fff; font-size: 14px; line-height: 1.5; pointer-events: none; transition: opacity .5s; }
+  #help { position: fixed; left: 12px; top: 12px; max-width: 270px; padding: 12px 16px; border-radius: 16px; background: #241b4dee; color: #fff; font-size: 13px; line-height: 1.4; pointer-events: none; transition: opacity .5s; }
   #help h1 { margin: 0 0 6px; font-size: 24px; color: #ffd23f; }
   .playing #help { opacity: 0; }
-  #vr { position: fixed; right: 16px; bottom: 16px; max-width: 260px; padding: 16px 26px; border: 0; border-radius: 16px; background: #e8335a; color: #fff; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; }
-  #vr:disabled { background: #241b4dcc; font-size: 13px; font-weight: 500; padding: 10px 14px; cursor: default; }
+  #vr { position: fixed; right: 12px; top: 12px; max-width: 200px; padding: 16px 26px; border: 0; border-radius: 16px; background: #e8335a; color: #fff; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; }
+  #vr:disabled { background: #241b4dcc; font-size: 12px; font-weight: 500; padding: 8px 12px; cursor: default; pointer-events: none; }
+  .playing #vr:disabled { opacity: 0; transition: opacity .5s; }
+  @media (max-height: 520px), (max-width: 620px) { #help { max-width: 210px; font-size: 11px; padding: 8px 12px; } #help h1 { font-size: 16px; margin: 0 0 2px; } }
   #vr:focus-visible { outline: 3px solid #ffd23f; }
 </style>
 </head>

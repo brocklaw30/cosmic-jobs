@@ -66,6 +66,6 @@ export function bell(env, x, z, action) {
 export function bubble(env, w, h, x, y, z, ry, px = 512) {
   const s = new Screen(w, h, px); s.mesh.position.set(x, y, z); s.mesh.rotation.y = ry; s.mesh.visible = false; env.group.add(s.mesh);
   s.base = (tail, fn, bg = '#fff') => { s.mesh.visible = true; s.draw((c, W, H) => { c.fillStyle = bg; c.beginPath(); c.roundRect(26, 8, W - 52, H - 44, 38); c.fill(); if (tail !== null) { const a = W * tail; c.beginPath(); c.moveTo(a - 24, H - 42); c.lineTo(a - 6, H - 2); c.lineTo(a + 30, H - 42); c.fill(); } c.fillStyle = '#241b4d'; c.textAlign = 'center'; c.textBaseline = 'middle'; fn(c, W, H - 36); }); };
-  s.say = (text, tail = 0.5, size = 46) => s.base(tail, (c, W, H) => { c.font = font(size, 800); wrap(c, text, W / 2, H / 2 + 4, W - 100, size * 1.16); });
+  s.say = (text, tail = 0.5, size = 46) => s.base(tail, (c, W, H) => { let z = size + 2, n; do { z -= 2; c.font = font(z, 800); n = 1; let l = ''; for (const w of text.split(' ')) { if (l && c.measureText(l + w + ' ').width > W - 100) { n++; l = ''; } l += w + ' '; } } while (z > 20 && n * z * 1.16 > H - 40); wrap(c, text, W / 2, H / 2 + 4, W - 100, z * 1.16); });
   s.hide = () => { s.mesh.visible = false; }; return s;
 }
