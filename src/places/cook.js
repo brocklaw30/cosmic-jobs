@@ -36,7 +36,7 @@ export default env => {
   function swap(i) { if (i === mc.cur) return; emptyMachine(); mc.cur = i; sfx2.swap(); puff(new THREE.Vector3(M.x, Y + 0.1, M.z), 0x6cf5ff, 16, { speed: 0.6 }); status(HELP[i]); blendBtn.on = blendBtn.g.visible = i === 1; }
   function place(it, y) { dock(it); it.mesh.position.set(M.x, Y + y + it.def.h / 2, M.z); it.mesh.rotation.set(0, Math.PI / 2, 0); }
   function accept(it) {
-    const p = it.mesh.position; if (Math.abs(p.x - M.x) > 0.16 || Math.abs(p.z - M.z) > 0.16 || p.y < Y || p.y > Y + 0.46 || mc.busy > 0 || mc.out) return false;
+    const p = it.mesh.position; if (Math.abs(p.x - M.x) > 0.23 || Math.abs(p.z - M.z) > 0.2 || p.y < Y || p.y > Y + 0.46 || mc.busy > 0 || mc.out) return false;
     if (mc.cur === 0 && it.type !== 'foam' && it.type !== 'cup' && it.type !== 'smoothie') { mc.in = [it]; place(it, 0.035); mc.busy = 2.6; status('NUKING! Do not lick the glass'); return true; }
     if (mc.cur === 1 && BLENDABLE.includes(it.type) && mc.in.length < 3) { mc.in.push(it); place(it, 0.13 + (mc.in.length - 1) * 0.055); status(`${mc.in.length} in the jar. Press BLEND!`); return true; }
     if (mc.cur === 2 && it.type === 'bread') { mc.in = [it]; place(it, 0.15); it.mesh.rotation.set(Math.PI / 2, 0, Math.PI / 2, 'YXZ'); mc.busy = 2.4; status('Toasting...'); return true; }
@@ -70,10 +70,10 @@ export default env => {
       const N = NOZZLE; e.solid(0.26, 0.44, 0.2, N.x, Y + 0.22, N.z - 0.2); k.box(0.27, 0.42, 0.2, 0x5b6cff, N.x, Y + 0.21, N.z - 0.2, { r: 0.04, m: 'gloss' }); k.box(0.13, 0.08, 0.17, 0x3f4bd1, N.x, N.y + 0.055, N.z - 0.045, { r: 0.025, m: 'gloss' }); k.cyl(0.014, 0.011, 0.035, 0xe4e6f0, N.x, N.y + 0.002, N.z, { m: 'gloss' }); k.puck(0.07, 0.012, 0x2d2740, N.x, Y + 0.006, N.z); k.cyl(0.07, 0.07, 0.09, 0x58e89a, N.x, Y + 0.455, N.z - 0.2, { m: 'gloss' }); k.puck(0.075, 0.025, 0xe4e6f0, N.x, Y + 0.505, N.z - 0.2, { m: 'gloss' }); e.labels.add('FIZZ', 0.17, 0.065, '#fff', '#3f4bd1', N.x, Y + 0.375, N.z - 0.098);
       const jet = c => { const s = new Kit().cyl(0.007, 0.007, 1, c, 0, 0, 0, { m: 'glow', seg: 8 }).build(false); s.visible = false; e.group.add(s); return s; }; stream = jet(0x7dffb0); water = jet(0x7dd0ff);
       e.bin('cup', -0.38, Y, -0.72, { w: 0.09, d: 0.09, tray: 0, label: '', reach: 0.12 }); for (let i = 1; i < 3; i++) k.cyl(0.039, 0.036, 0.02, 0xffffff, -0.38, Y + 0.108 + i * 0.012, -0.72);
-      ['bunBottom', 'bunTop', 'patty', 'cheese', 'lettuce', 'tomato', 'onion', 'slug'].forEach((t, i) => e.bin(t, i % 2 ? 0.84 : 0.57, Y, -0.2 + (i >> 1) * 0.275)); e.bin('donut', 0.42, Y, -0.7, { w: 0.1, d: 0.1, tray: 0, label: '', count: 1, reach: 0.1 }); k.puck(0.06, 0.008, 0xffffff, 0.42, Y, -0.7);
+      ['bunBottom', 'bunTop', 'patty', 'cheese', 'lettuce', 'tomato', 'onion', 'slug'].forEach((t, i) => e.bin(t, i % 2 ? 0.84 : 0.57, Y, -0.2 + (i >> 1) * 0.275)); e.bin('mug', 0.2, Y, -0.76, { w: 0.09, d: 0.09, tray: 0, label: '', reach: 0.1 }); e.bin('donut', 0.42, Y, -0.7, { w: 0.1, d: 0.1, tray: 0, label: '', count: 1, reach: 0.1 }); k.puck(0.06, 0.008, 0xffffff, 0.42, Y, -0.7);
 
       // ---- the machine station ----
-      k.puck(0.2, 0.012, 0x2d2740, M.x, Y + 0.006, M.z); k.ring(0.2, 0.012, 0x9dff3a, M.x, Y + 0.012, M.z, { m: 'glow', seg: 36 }); for (let i = 0; i < 8; i++) k.box(0.05, 0.004, 0.02, i % 2 ? 0xffd23f : 0x2d2740, M.x + Math.cos(i * 0.785) * 0.16, Y + 0.013, M.z + Math.sin(i * 0.785) * 0.16, { ry: -i * 0.785, r: 0.001 }); e.solid(0.3, 0.2, 0.28, M.x, Y + 0.1, M.z);
+      k.puck(0.2, 0.012, 0x2d2740, M.x, Y + 0.006, M.z); k.ring(0.2, 0.012, 0x9dff3a, M.x, Y + 0.012, M.z, { m: 'glow', seg: 36 }); for (let i = 0; i < 8; i++) k.box(0.05, 0.004, 0.02, i % 2 ? 0xffd23f : 0x2d2740, M.x + Math.cos(i * 0.785) * 0.16, Y + 0.013, M.z + Math.sin(i * 0.785) * 0.16, { ry: -i * 0.785, r: 0.001 }); const pad = e.solid(0.3, 0.02, 0.28, M.x, Y + 0.01, M.z); e.surfaces.splice(e.surfaces.indexOf(pad.mesh), 1); e.target(0.38, 0.32, 0.32, M.x, Y + 0.16, M.z);
       const machine = fn => { const q = new Kit(), g = new THREE.Group(); fn(q, g); g.add(q.build()); g.position.set(M.x, Y - 0.6, M.z); g.rotation.y = Math.PI / 2; g.visible = false; e.group.add(g); groups.push(g); return g; };
       const glass = new THREE.MeshPhongMaterial({ color: 0xbff6ff, transparent: true, opacity: 0.22, shininess: 100, side: THREE.DoubleSide, depthWrite: false });
       machine((q, g) => {   // radioactive microwave
@@ -116,10 +116,18 @@ export default env => {
       if (!want.length && !extra.length && got.join() !== o.layers.join()) m.push('Tasty, but the layers are jumbled.');
       if (o.drink?.k) { if (!drink) m.push('And my drink?'); else if (drink.type !== 'cup' || drink.kind !== o.drink.k || drink.fill < 0.6) m.push('Wrong drink!'); } else if (o.drink?.mix) { if (!drink) m.push('Where is my smoothie?'); else if (!drink.mix || !same(drink.mix, o.drink.mix)) m.push('That is not my smoothie!'); } else if (drink) m.push('I did not order a drink.'); return m;
     },
+    effects() {
+      const t = stack.map(i => i.type), f = []; if (stack.some(i => i.stage === 'burnt')) f.push('smoke'); if (t.includes('eggNuked') || stack.some(i => i.nuked)) f.push('glow', 'grow'); if (t.includes('soupHot')) f.push('fire'); if (t.includes('slug')) f.push('bubbles'); if (drink?.kind === 'fizz') f.push('float', 'burp'); if (drink?.mix) f.push('spin'); return f.length ? f : ['bounce'];
+    },
     deliver(to) { [...stack, drink].filter(Boolean).forEach((i, n) => flyTo(i, to, n * 0.08)); stack.length = 0; drink = null; },
     canGrab: it => it === drink || it === stack.at(-1) || it === mc.out || (!mc.busy && it === mc.in.at(-1)),
     onTake(it) { if (it === drink) drink = null; else if (it === mc.out) { mc.out = null; status(HELP[mc.cur]); } else if (mc.in.includes(it)) mc.in.splice(mc.in.indexOf(it), 1); else { const i = stack.indexOf(it); if (i >= 0) stack.splice(i, 1); } },
-    hover(it, v) { if (!['cup', 'smoothie'].includes(it.type) && Math.hypot(v.x - PLATE.x, v.z - PLATE.z) < 0.13) v.y = Math.max(v.y, top() + 0.05); },
+    hover(it, v) {   // the mouse snaps to the spots that matter
+      if (Math.abs(v.x - M.x) < 0.27 && Math.abs(v.z - M.z) < 0.24 && v.y > Y) return it.type === 'cup' && mc.cur === 3 ? v.set(TAP.x, Y + 0.17, TAP.z) : v.set(M.x, Y + [0.42, 0.44, 0.34, 0.3][mc.cur], M.z);
+      if (it.type === 'cup' && Math.hypot(v.x - NOZZLE.x, v.z - NOZZLE.z) < 0.17) return v.set(NOZZLE.x, Y + 0.1, NOZZLE.z);
+      if ((it.type === 'cup' || it.type === 'smoothie') && Math.hypot(v.x - COASTER.x, v.z - COASTER.z) < 0.12) return v.set(COASTER.x, Y + 0.13, COASTER.z);
+      if (!['cup', 'smoothie'].includes(it.type) && Math.hypot(v.x - PLATE.x, v.z - PLATE.z) < 0.13) { v.x = PLATE.x; v.z = PLATE.z; v.y = top() + it.def.h / 2 + 0.05; }
+    },
     keep: it => it.type === 'patty' && it.grilling,
     snap(it) {
       const p = it.mesh.position; if (it.type === 'foam') return false; if (accept(it)) return true;
@@ -143,9 +151,9 @@ export default env => {
           if (Math.random() < dt * (s === 'burnt' ? 7 : 3)) puff(p, s === 'burnt' ? 0x333333 : 0xffffff);
         }
         if (it.type === 'foam' && it.state === 'held') { foam = true; if (Math.random() < dt * 40) { const o = new THREE.Vector3(0, 0.095, -0.12).applyQuaternion(it.mesh.quaternion).add(p); puff(o, [0xffffff, 0xd0f4ff], 1, { speed: 0.3, up: -0.2, size: 0.03, life: 0.7 }); } for (const f of items) if (f.fire && !f.doused && f.mesh.position.distanceTo(p) < 0.6) { f.doused = true; f.fire = false; sfx.happy(); puff(f.mesh.position, 0xffffff, 25, { speed: 0.4, size: 0.035 }); api.bossSay('Phew. My eyebrows are safe.', 1); } }
-        if (it.type === 'cup' && it.fill < 1) for (const [nz, kind, jet, r] of [[NOZZLE, 'fizz', stream, 0.09], [TAP, 'water', water, 0.12]]) {
-          if ((kind === 'water' && mc.cur !== 3) || (it.kind && it.kind !== kind) || Math.hypot(p.x - nz.x, p.z - nz.z) > r || p.y > nz.y || p.y < Y) continue;
-          it.kind = kind; it.made = true; it.fill = Math.min(1, it.fill + dt / 2); setFill(it.mesh, it.fill, kind); pour = true; buzzItem(it, 0.1, 20); const l = nz.y - p.y; jet.visible = true; jet.scale.y = l; jet.position.set(nz.x, nz.y - l / 2, nz.z); if (it.fill >= 1) sfx.ding();
+        if (it.type === 'cup') for (const [nz, kind, jet, r] of [[NOZZLE, 'fizz', stream, 0.09], [TAP, 'water', water, 0.12]]) {
+          if ((kind === 'water' && mc.cur !== 3) || Math.hypot(p.x - nz.x, p.z - nz.z) > r || p.y > nz.y || p.y < Y) continue;
+          if (it.kind !== kind) { it.dwell = (it.dwell || 0) + dt; if (it.dwell < 0.3) continue; it.fill = 0; it.kind = kind; } it.dwell = 0; if (it.fill >= 1) continue; it.made = true; it.fill = Math.min(1, it.fill + dt / 2); setFill(it.mesh, it.fill, kind); pour = true; buzzItem(it, 0.1, 20); const l = nz.y - p.y; jet.visible = true; jet.scale.y = l; jet.position.set(nz.x, nz.y - l / 2, nz.z); if (it.fill >= 1) sfx.ding();
         }
       }
       sfx.sizzle(siz); sfx.pour(pour); sfx2.foam(foam);

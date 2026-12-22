@@ -102,7 +102,7 @@ export function wrap(c, text, x, y, max, line) {   // centred on y
 // Squash a whole model into a few meshes (for shop dolls)
 export function freeze(obj, scale, dy) {
   const g = new THREE.Group(), by = new Map(), f = new THREE.Matrix4().makeScale(scale, scale, scale).setPosition(0, dy, 0); obj.updateMatrixWorld(true);
-  obj.traverse(o => { if (o.isMesh) { const q = o.geometry.clone().applyMatrix4(o.matrixWorld).applyMatrix4(f); by.has(o.material) ? by.get(o.material).push(q) : by.set(o.material, [q]); } });
+  obj.traverse(o => { if (o.isMesh && o.visible) { const q = o.geometry.clone().applyMatrix4(o.matrixWorld).applyMatrix4(f); by.has(o.material) ? by.get(o.material).push(q) : by.set(o.material, [q]); } });
   for (const [m, l] of by) { const x = new THREE.Mesh(mergeGeometries(l), m); l.forEach(q => q.dispose()); x.castShadow = m !== MATS.glow; g.add(x); }
   dispose(obj); return g;
 }

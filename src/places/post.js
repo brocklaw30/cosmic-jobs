@@ -60,15 +60,20 @@ export default env => {
     },
     deliver() { const to = new THREE.Vector3(0, 4.2, -0.9); sfx2.launch(); inside.forEach((it, i) => { if (it) flyTo(it, to, 0.05); inside[i] = null; }); fly = 0; this.to = to; },
     canGrab: it => inside.includes(it), onTake(it) { const i = inside.indexOf(it); if (i >= 0) inside[i] = null; },
+    hover(it, v) {   // mouse help: aim the ray at giants, and goods and tools at the box
+      if (it.type === 'shrinker') { const g = items.find(i => i.size > 1 && i !== it && Math.hypot(v.x - i.mesh.position.x, v.z - i.mesh.position.z) < 0.5); if (g) v.copy(g.mesh.position).add(new THREE.Vector3(0, 0.24, 0.16)); return; }
+      if (Math.abs(v.x - B.x) < W / 2 + 0.05 && Math.abs(v.z - B.z) < D / 2 + 0.08) v.set(B.x, Y + (it.def.stamp || it.def.ribbon ? 0.2 : 0.24), B.z + (it.def.stamp || it.def.ribbon ? 0.08 : 0));
+    },
     snap(it) {
       const p = it.mesh.position, i = inside.indexOf(null); if (fly >= 0 || i < 0 || !(GOODS.includes(it.type) || GIANTS.includes(it.type)) || Math.abs(p.x - B.x) > W / 2 || Math.abs(p.z - B.z) > D / 2 || p.y < Y || p.y > Y + 0.32) return false;
       if (GIANTS.includes(it.type) && it.size > 1) { if (!it.told) { it.told = true; sfx2.nope(); api.bossSay('That will never fit! Use the shrink ray!', -1); } return false; }
       dock(it); inside[i] = it; p.set(B.x + SLOT[i][0], Y + 0.016 + it.def.h / 2, B.z + SLOT[i][1]); it.mesh.rotation.set(0, Math.random() - 0.5, 0); return true;
     },
+    effects: () => ['bounce', 'spin'],
     onPerfect() { sfx2.cash(); },
     update(dt) {
       for (const m of belt) { m.position.x += dt * 0.55; if (m.position.x > 4.6) m.position.x = -4.5; }
-      zapT -= dt; for (const it of items) { if (GIANTS.includes(it.type) && !it.sized) { it.sized = true; it.size = it.def.big; it.mesh.scale.setScalar(it.size); } }
+      zapT -= dt; for (const it of items) { if (GIANTS.includes(it.type) && !it.sized) { it.sized = it.made = true; it.size = it.def.big; it.mesh.scale.setScalar(it.size); } }
       for (const ray of items) if (ray.type === 'shrinker' && ray.state === 'held') for (const it of items) if (it.size > 1 && it !== ray && it.mesh.position.distanceTo(ray.mesh.position) < 0.42) { if (zapT <= 0) { zapT = 0.3; sfx2.shrink(); buzzItem(ray, 0.6, 60); } it.size = Math.max(1, it.size - dt * 1.4); it.age = 0; it.mesh.scale.setScalar(it.size); puff(new THREE.Vector3().lerpVectors(ray.mesh.position, it.mesh.position, Math.random()), [0x6cf5ff, 0xff5fa8], 1, { speed: 0.05, up: 0, size: 0.014, life: 0.35 }); if (it.size === 1) { sfx.ding(); puff(it.mesh.position, 0x6cf5ff, 12, { speed: 0.5 }); } }
       if (fly >= 0) { fly += dt; const u = Math.min(1, (fly * 1.1) ** 2); box.position.lerpVectors(B, this.to, u); flame.visible = u < 1; flame.position.copy(box.position); flame.scale.y = 0.8 + Math.random() * 0.6; if (u < 1) puff(box.position, [0xffb347, 0xffffff, 0xff5fa8], 2, { speed: 0.3, up: -0.6, size: 0.03 }); box.scale.setScalar(fly < 1.6 ? Math.max(0.001, 1 - u * 0.7) : Math.min(1, (fly - 1.6) * 4)); if (fly >= 1.6) { if (stamp || ribbon) clear(); box.position.copy(B); if (fly > 1.9) { fly = -1; box.scale.setScalar(1); } } return; }
       for (const it of items) if (it.state === 'held' && (it.def.stamp || it.def.ribbon)) {

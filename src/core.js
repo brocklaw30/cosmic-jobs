@@ -22,8 +22,8 @@ export const sun = new THREE.DirectionalLight(0xfff2dd, 1.55); sun.position.set(
 sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -2.3, right: 2.3, top: 2.6, bottom: -2.3, near: 0.5, far: 10 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.012; sun.shadow.radius = 3; scene.add(sun);
 export const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.03, 300);
 export const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
-let yaw = 0, pitch = -0.26, heightOff = 0;
-const deskCam = () => { camera.position.set(0, 1.62, 0.32); camera.rotation.set(pitch, yaw, 0, 'YXZ'); };
+let yaw = 0, pitch = -0.42, heightOff = 0;
+const deskCam = () => { pitch = THREE.MathUtils.clamp(pitch, -1.35, 1.1); camera.position.set(Math.sin(yaw) * 0.44, 1.74, 0.1 + Math.cos(yaw) * 0.44); camera.rotation.set(pitch, yaw, 0, 'YXZ'); };   // stand back a little so the counters fit on screen
 deskCam();
 addEventListener('resize', () => { if (renderer.xr.isPresenting) return; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 export const head = V(0, 1.6, 0.3);
@@ -35,11 +35,13 @@ world.allowSleep = true; world.defaultContactMaterial.friction = 0.5; world.defa
 
 // ---------- A place (ship, job or shop) is built with one of these ----------
 export class Env {
-  constructor() { this.group = new THREE.Group(); this.kit = new Kit(); this.labels = new Labels(); this.bodies = []; this.surfaces = []; this.bins = []; this.buttons = []; }
+  constructor() { this.group = new THREE.Group(); this.kit = new Kit(); this.labels = new Labels(); this.bodies = []; this.surfaces = []; this.hovers = []; this.bins = []; this.buttons = []; }
   solid(w, h, d, x, y, z) {   // invisible collision box; the mouse can put things on it
     const b = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(w / 2, h / 2, d / 2)) }); b.position.set(x, y, z); world.addBody(b); this.bodies.push(b);
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d)); m.position.set(x, y, z); m.updateMatrixWorld(); this.surfaces.push(m); b.mesh = m; return b;
   }
+  // a spot the mouse can hold things over, without blocking clicks on what is inside
+  target(w, h, d, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d)); m.position.set(x, y, z); m.updateMatrixWorld(); this.hovers.push(m); }
   // endless supply of an item. Give w/d to get a tray; label on the side facing you
   bin(type, x, y, z, { w = 0.22, d = 0.24, tray = 0x7a6ff0, side = 'x', reach = 0.15, label, count = 3, ry = 0 } = {}) {
     const k = this.kit, def = ITEMS[type], g = new THREE.Group();
@@ -58,7 +60,7 @@ export class Env {
       else { this.labels.add(text, d - 0.01, 0.042, '#fff', '#3d3478', x + s * (w / 2 + 0.002), y + 0.03, z, 0, s * Math.PI / 2); }
     }
     const b = this.solid(w * 0.96, 0.05, d * 0.96, x, y + 0.025, z), bin = { type, g, pos: V(x, y + 0.05 + def.h / 2, z), reach, body: b };
-    g.traverse(o => { o.userData.bin = bin; }); this.bins.push(bin); return bin;
+    g.traverse(o => { o.userData.bin = bin; }); b.mesh.userData.bin = bin; this.bins.push(bin); return bin;
   }
   button({ x, y, z, r = 0.035, color = 0xe8335a, action, hold = 0, rx = 0, ry = 0, ring = 0x3d3560 }) {
     const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.set(rx, ry, 0, 'YXZ');
@@ -83,6 +85,7 @@ export function spawn(type, pos) {
   const body = new CANNON.Body({ mass: 0.2, shape: new CANNON.Box(new CANNON.Vec3(d.r * 0.82, d.h / 2, d.r * 0.82)), linearDamping: 0.05, angularDamping: 0.45, allowSleep: true, sleepSpeedLimit: 0.12, sleepTimeLimit: 0.6, collisionFilterGroup: 2, collisionFilterMask: 1 });   // items ignore each other
   body.position.copy(pos); world.addBody(body);
   const it = { type, def: d, mesh, body, state: 'loose', age: 0, size: 1, cook: 0, stage: 'raw', fill: 0 };
+  if (d.breaks) body.addEventListener('collide', e => { if (it.state === 'loose' && !it.smashed && Math.abs(e.contact.getImpactVelocityAlongNormal()) > 3) it.smashed = true; });   // thrown hard? smash!
   body.item = it; mesh.traverse(o => { o.userData.item = it; }); items.push(it);
   const loose = items.filter(i => i.state === 'loose'); if (loose.length > MAX_LOOSE) removeItem(loose[0]);
   return it;
@@ -100,7 +103,7 @@ export function take(h, it) {
   if (it.state === 'docked') G.place.onTake?.(it);
   for (const o of G.holders) if (o.item === it) o.item = null;
   if (it.body.world) world.removeBody(it.body);
-  it.state = 'held'; it.age = 0; it.mesh.scale.setScalar(it.size); h.item = it; h.history = []; sfx.grab(); G.place.onGrab?.(it); it.fresh = clock;
+  it.state = 'held'; it.wild = false; it.age = 0; it.mesh.scale.setScalar(it.size); h.item = it; h.history = []; sfx.grab(); G.place.onGrab?.(it); it.fresh = clock;
 }
 export function release(h) {
   const it = h.item; if (!it) return; h.item = null;
@@ -111,12 +114,14 @@ export function release(h) {
   b.velocity.copy(v); b.angularVelocity.set((Math.random() - 0.5) * v.length() * 2, 0, (Math.random() - 0.5) * v.length() * 2); world.addBody(b); b.wakeUp();
 }
 function track(h, t) { h.history.push({ t, p: h.item.mesh.position.clone() }); while (h.history.length > 2 && t - h.history[0].t > 0.1) h.history.shift(); }
+const d3 = c => Array.isArray(c) ? c : [c];
 function updateItems(dt) {
   for (const it of [...items]) {
     const m = it.mesh;
     if (it.state === 'loose') {
       m.position.copy(it.body.interpolatedPosition); m.quaternion.copy(it.body.interpolatedQuaternion);
-      if (it.body.velocity.length() < 2.5 && G.place.snap?.(it)) { sfx.plop(); continue; }
+      if (it.smashed) { sfx2.smash(); puff(m.position, d3(it.def.breaks), 22, { speed: 1.1, up: 0.8, grav: 5, size: 0.014, life: 0.8 }); G.place.smash?.(it); removeItem(it); continue; }
+      if (!it.wild && it.body.velocity.length() < 2.5 && G.place.snap?.(it)) { sfx.plop(); continue; }
       it.age = G.place.keep?.(it) ? 0 : it.age + dt * (m.position.y < 0.3 ? 2 : 1); const left = (it.made ? KEEP_LIFE : DROP_LIFE) - it.age;
       m.scale.setScalar(it.size * THREE.MathUtils.clamp(left / 0.35, 0.02, 1));
       if (left <= 0 || Math.abs(m.position.x) + Math.abs(m.position.z) > 30) { puff(m.position, 0xffffff, 4); removeItem(it); }
@@ -199,6 +204,7 @@ function updateHands(t, dt) {
     h.grip.updateWorldMatrix(true, false); h.grip.getWorldPosition(h.pos); h.tip.set(0, 0, -0.075).applyMatrix4(h.grip.matrixWorld);
     h.open.visible = !h.pressed; h.shut.visible = !!h.pressed;
     if (h.item) { tM.multiplyMatrices(h.grip.matrixWorld, h.offset).decompose(h.item.mesh.position, h.item.mesh.quaternion, tS); track(h, t);
+      if (h.item.type === 'toot') { const near = tV.copy(head).setY(head.y - 0.09).distanceTo(h.item.mesh.position) < 0.16; if (near && !h.item.blown) { sfx2.toot(); buzz(h, 1, 200); puff(h.item.mesh.position, [0xff5fa8, 0xffd23f, 0x59b8ff], 14, { speed: 0.9, grav: 1 }); } h.item.blown = near; }
       if (h.item.def.food && clock - h.item.fresh > 0.4 && tV.copy(head).setY(head.y - 0.09).distanceTo(h.item.mesh.position) < 0.13) { const it = h.item; sfx2.munch(); puff(it.mesh.position, it.def.css, 8, { speed: 0.4, grav: 2 }); buzz(h, 0.7, 90); removeItem(it); G.place.ate?.(it); } }
     if (!h.item) { const f = pointed(h); if (f && f.pos.distanceTo(h.tip) > 0.14) { dot.visible = true; dot.position.copy(f.pos); } }
     for (const b of G.env.buttons) {
@@ -228,7 +234,7 @@ const pick = () => caster.intersectObjects([...items.filter(canGrab).map(i => i.
 canvas.addEventListener('pointerdown', e => {
   if (renderer.xr.isPresenting) return; startAudio(); document.body.classList.add('playing'); canvas.setPointerCapture(e.pointerId); aim(e);
   const hit = pick(), u = hit?.object.userData || {};
-  if (u.item) take(mouse, u.item); else if (u.bin) take(mouse, spawn(u.bin.type, hit.point.clone())); else if (u.button) press(u.button); else mouse.look = { x: e.clientX, y: e.clientY };
+  if (u.item) take(mouse, u.item); else if (u.bin && G.env.bins.includes(u.bin)) take(mouse, spawn(u.bin.type, hit.point.clone())); else if (u.button) press(u.button); else mouse.look = { x: e.clientX, y: e.clientY };
 });
 canvas.addEventListener('pointermove', e => {
   if (renderer.xr.isPresenting) return; aim(e);
@@ -241,11 +247,15 @@ addEventListener('keydown', e => { keys.add(e.code); if (e.code === 'Space') { e
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 function updateMouse(t, dt) {
   for (const h of hands) h.glove.visible = false;
-  const turn = (keys.has('ArrowLeft') || keys.has('KeyA')) - (keys.has('ArrowRight') || keys.has('KeyD')); if (turn) { yaw += turn * dt * 1.8; deskCam(); camera.updateMatrixWorld(); caster.setFromCamera(ptr, camera); }
+  const turn = (keys.has('ArrowLeft') || keys.has('KeyA')) - (keys.has('ArrowRight') || keys.has('KeyD')); let tilt = (keys.has('ArrowUp') || keys.has('KeyW')) - (keys.has('ArrowDown') || keys.has('KeyS')), pan = turn;
+  if (mouse.item) {   // dragging something to the edge of the screen turns your head
+    const e = v => Math.sign(v) * THREE.MathUtils.smoothstep(Math.abs(v), 0.72, 1); pan -= e(ptr.x); if (!(ptr.y < 0 && pitch < -0.95) && !(ptr.y > 0 && pitch > 0.1)) tilt += e(ptr.y);
+  }
+  if (pan || tilt) { yaw += pan * dt * 1.8; pitch += tilt * dt * 1.2; deskCam(); camera.updateMatrixWorld(); caster.setFromCamera(ptr, camera); }
   if (!mouse.item) return;
-  const m = mouse.item.mesh, h = mouse.item.def.h, hit = caster.intersectObjects(G.env.surfaces, false)[0];
+  const m = mouse.item.mesh, h = mouse.item.def.h, hit = caster.intersectObjects([...G.env.surfaces, ...G.env.hovers], false)[0];
   if (hit && hit.distance < 2.4) { tV.copy(hit.point); tV.y += h / 2 + 0.05; if (hit.face && Math.abs(hit.face.normal.y) < 0.5) tV.addScaledVector(hit.face.normal, 0.05); } else caster.ray.at(1.2, tV);
-  G.place.hover?.(mouse.item, tV); m.position.lerp(tV, 1 - Math.exp(-22 * dt)); m.quaternion.slerp(new THREE.Quaternion(), 1 - Math.exp(-12 * dt)); track(mouse, t);
+  G.place.hover?.(mouse.item, tV, caster.ray); m.position.lerp(tV, 1 - Math.exp(-22 * dt)); m.quaternion.slerp(new THREE.Quaternion(), 1 - Math.exp(-12 * dt)); track(mouse, t);
 }
 
 // ---------- Teleporting ----------
@@ -258,7 +268,7 @@ export function enter(name) {
   for (const h of G.holders) h.item = null; [...items].forEach(removeItem);
   if (G.env) { G.place.exit?.(); G.env.bodies.forEach(b => world.removeBody(b)); dispose(G.env.group); }
   G.env = new Env(); G.place = null; G.place = builders[name](G.env); G.place.name = name; G.env.finish(); scene.add(G.env.group); dressHands();
-  if (renderer.xr.isPresenting) recenter(); else { yaw = 0; pitch = -0.26; deskCam(); }
+  if (renderer.xr.isPresenting) recenter(); else { yaw = 0; pitch = -0.42; deskCam(); }
 }
 function updateTravel(dt) {
   if (!travelling) return; const T = travelling; T.t += dt;
@@ -282,3 +292,4 @@ export function tick(ms) {
   renderer.render(scene, camera);
 }
 export { MATS };
+

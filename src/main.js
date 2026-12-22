@@ -8,9 +8,10 @@ import ship from './places/ship.js';
 import cook from './places/cook.js';
 import garage from './places/garage.js';
 import post from './places/post.js';
+import clinic from './places/clinic.js';
 import shop from './places/shop.js';
 
-core.setPlaces({ ship, cook, garage, post, shop });
+core.setPlaces({ ship, cook, garage, post, clinic, shop });
 core.enter('ship');
 core.renderer.setAnimationLoop(core.tick);
 

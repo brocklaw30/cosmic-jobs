@@ -2,9 +2,10 @@
 const KEY = 'cosmic-jobs-save-1';
 const LOOK = () => ({ color: 0, body: 0, eyes: 1, mouth: 0, pattern: 0, hat: 1, extra: 0, outfit: 0 });
 const fresh = () => ({
-  money: 0, day: { cook: 1, garage: 1, post: 1 }, rank: { cook: 0, garage: 0, post: 0 },
+  money: 0, day: { cook: 1, garage: 1, post: 1, clinic: 1 }, rank: { cook: 0, garage: 0, post: 0, clinic: 0 },
   owned: [],          // everything you have, such as 'hat_4' or 'decor_lamp'
   designed: false,    // false until you press DONE on your first, free design
+  days: 0,            // days worked in total; the shop restocks after each one
   ship: 0,            // ship paint
   friends: {},        // points, visits, story progress and flags for each regular
   me: LOOK(),

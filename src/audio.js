@@ -59,6 +59,8 @@ export const sfx2 = {
   scrub: () => tone(900 + Math.random() * 500, 0.08, { to: 600, vol: 0.12 }),
   spray: on => loop('spray', on, 7000, 0.16),
   munch: () => [0, 0.13, 0.26].forEach(at => tone(240, 0.08, { to: 90, type: 'square', vol: 0.09, at })),
+  smash: () => { [2600, 3300, 1900, 4100].forEach((f, i) => tone(f, 0.16, { to: f * 0.6, type: 'triangle', vol: 0.12, at: i * 0.03 })); tone(300, 0.1, { to: 80, type: 'square', vol: 0.15 }); },
+  toot: () => tone(330, 0.7, { to: 350, type: 'sawtooth', vol: 0.16 }), burp: () => tone(130, 0.5, { to: 60, type: 'sawtooth', vol: 0.2 }), alarm: () => [660, 880, 660, 880].forEach((f, i) => tone(f, 0.18, { type: 'square', vol: 0.07, at: i * 0.2 })),
   bonk: () => { tone(900, 0.16, { to: 500, type: 'triangle', vol: 0.35 }); tone(180, 0.12, { to: 70, vol: 0.4 }); },
   hum: on => loop('hum', on, 160, 0.9), whirr: on => loop('whirr', on, 620, 0.45), foam: on => loop('foam', on, 3200, 0.2),
   swap: () => { tone(120, 0.45, { to: 520, type: 'sawtooth', vol: 0.09 }); tone(900, 0.12, { at: 0.42, vol: 0.2 }); },
@@ -66,3 +68,4 @@ export const sfx2 = {
   launch: () => { tone(80, 1.2, { to: 900, type: 'sawtooth', vol: 0.12 }); tone(300, 1.2, { to: 2400, vol: 0.14 }); },
   zap: () => tone(1800, 0.12, { to: 90, type: 'sawtooth', vol: 0.12 }),
 };
+export const musicOn = () => !!music;

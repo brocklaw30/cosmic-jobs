@@ -50,7 +50,9 @@ e.bin('hammer', -0.85, Y, 0.1, { w: 0.2, d: 0.2, tray: 0xe8335a, side: 'l', labe
       if (o.mud) [[-0.52, 0.17], [-0.14, 0.52], [0.16, 0.51], [0.51, 0.2]].forEach(([x, z], i) => { const m = new Kit().ball(0.062, 0x7a4a28, 0, 0, 0, { sy: 0.3 }).ball(0.036, 0x6a3e20, 0.05, 0, 0.018, { sy: 0.35 }).ball(0.03, 0x8a5a34, -0.045, 0.004, -0.02, { sy: 0.35 }).build(); m.position.set(x, 0.08, z); m.rotation.y = i * 2; ship.add(m); mud.push({ m, hp: 1 }); });
     },
     follow(a, t) {   // the driver sits in the saucer
-      const bob = Math.sin(t * 2) * 0.006; ship.position.set(a.position.x, 1 + bob + (api.S.phase === 'leaving' ? a.position.x * 0.5 : 0), -1.02); a.position.y = ship.position.y + 0.06; a.position.z = -1.02;
+      const bob = Math.sin(t * 2) * 0.006; const S = api.S, q = S.phase === 'leaving' ? a.position.x / 3.8 : 0, good = S.perfect;
+      ship.position.set(a.position.x, 1 + bob + (good ? q * 2.2 + Math.sin(q * 9) * 0.35 : Math.sin(t * 25) * 0.03 + q * 0.3), -1.02 - (good ? q * 1.5 : 0)); ship.rotation.set(0, good ? q * 14 : 0, q ? (good ? -q * 0.7 : Math.sin(t * 13) * 0.22) : 0); a.rotation.z = ship.rotation.z;
+      if (q > 0) puff(v.copy(ship.position).setY(ship.position.y - 0.2), good ? [0x6cf5ff, 0xffe45c, 0xff5fa8] : [0x333333, 0x666666, 0xff5a2a], good ? 2 : 1, { speed: 0.3, up: -0.4, size: 0.035 }); a.position.y = ship.position.y + 0.06; a.position.z = ship.position.z;
       sock.forEach((it, i) => { if (it) { it.mesh.position.copy(at(i)); it.mesh.position.y += it.def.h / 2 - 0.01; } }); body.position.set(0, ['chat', 'reply', 'waiting'].includes(api.S.phase) ? 1 : 50, -1.02);
     },
     judge(o) {
@@ -58,6 +60,7 @@ e.bin('hammer', -0.85, Y, 0.1, { w: 0.2, d: 0.2, tray: 0xe8335a, side: 'l', labe
       if (mud.length) m.push('It is still muddy!'); if (dents.length) m.push('I can still see a dent!'); if (o.fuel && fuel < 1) m.push('The tank is empty!'); if (o.paint && paint !== o.paint) m.push(paint ? 'Wrong color!' : 'You forgot the paint job!'); if (!o.paint && paint) m.push('I liked the old color!'); return m;
     },
     exit() { sfx2.spray(false); sfx.pour(false); },
+    effects: () => ['bounce'],
     deliver() { sfx2.zap(); }, left() { sock.forEach((it, i) => { if (it) removeItem(it); sock[i] = null; }); ship.position.x = 6; },
     canGrab: it => sock.includes(it) && api.S.phase === 'waiting', onTake(it) { const i = sock.indexOf(it); if (i >= 0) { sock[i] = null; if (it.type === 'broken') { sfx2.zap(); puff(it.mesh.position, [0xffe45c, 0xffffff, 0xff8a3a], 12, { speed: 0.7, grav: 2 }); } } },
     hover(it, p) { SPOTS.forEach((s, i) => { if (!sock[i] && (PARTS.includes(it.type) || it.type === 'duck') && Math.hypot(p.x - at(i).x, p.z - v.z) < 0.09) p.set(v.x, v.y + it.def.h / 2 + 0.03, v.z); }); },

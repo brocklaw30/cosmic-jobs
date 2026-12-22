@@ -9,11 +9,11 @@ import { head, dock, travel, dressHands, puff, confetti } from '../core.js';
 import { sfx, sfx2, toggleMusic } from '../audio.js';
 import { counter, heart, Y } from './kiosk.js';
 
-const INFO = { orbCook: ['cook', 'GRUBULON', 'Cosmic Diner Chef', '#ff8a5c'], orbGarage: ['garage', 'RUSTORB', 'Saucer Mechanic', '#e08a4a'], orbPost: ['post', 'POSTOPIA', 'Parcel Post Clerk', '#8fd8ff'], orbShop: ['shop', 'ZORPTOWN', 'Shopping planet', '#7be0a8'] };
+const INFO = { orbCook: ['cook', 'GRUBULON', 'Cosmic Diner Chef', '#ff8a5c'], orbGarage: ['garage', 'RUSTORB', 'Saucer Mechanic', '#e08a4a'], orbPost: ['post', 'POSTOPIA', 'Parcel Post Clerk', '#8fd8ff'], orbClinic: ['clinic', 'MEDULLA', 'Alien Doctor', '#7ff0c8'], orbShop: ['shop', 'ZORPTOWN', 'Shopping planet', '#7be0a8'] };
 const BOWL = new THREE.Vector3(0, Y + 0.075, -0.58);
 export default env => {
   const k = env.kit, L = env.labels; let orb = null, me, disco = null;
-  env.group.add(makeWorld({ top: 0x140d38, low: 0x2a1a5e, moons: [[11, 0xff8a5c, -34, 6, -70], [7, 0x8fd8ff, 26, 20, -80, 0xffffff], [5, 0xc46a3a, 36, -8, -60], [4, 0x52cf8a, -8, 26, -75]] }));
+  env.group.add(makeWorld({ top: 0x140d38, low: 0x2a1a5e, moons: [[11, 0xff8a5c, -34, 6, -70], [7, 0x8fd8ff, 26, 20, -80, 0xffffff], [5, 0xc46a3a, 36, -8, -60], [4, 0x52cf8a, -8, 26, -75], [5, 0xff9ac8, 12, -10, -60]] }));
   // the ship itself, in the paint you picked
   const PAINTS = [['Classic', 0xe9e4f5, 0x8a7fd0, 0xff7a4d], ['Mint', 0xd8f5e8, 0x3fae8a, 0xffd23f], ['Hot pink', 0xffe0ee, 0xe8559a, 0x6cf5ff], ['Midnight', 0x3a3566, 0x252048, 0x9dff3a], ['Lava', 0x5a2a35, 0x3d1a28, 0xff6a2a], ['Ocean', 0xd5ecff, 0x2f7fd6, 0xffb52e], ['Royal gold', 0xfff0c8, 0xd99a1a, 0x8a3cd0], ['Slime', 0xe4ffc4, 0x6fc02f, 0xe8335a]];
   let shell = null;
@@ -33,7 +33,7 @@ export default env => {
   paintShip();
   counter(env, 1.96, 0.5, 0, -0.6, 0x5b4fb0, 0xf3efff, 0xff7a4d); counter(env, 0.5, 1.25, -0.68, 0.27, 0x5b4fb0, 0xf3efff, 0xff7a4d); counter(env, 0.5, 1.25, 0.68, 0.27, 0x5b4fb0, 0xf3efff, 0xff7a4d);
   // navigation console
-  Object.keys(INFO).forEach((t, i) => { const x = [-0.78, -0.46, 0.46, 0.78][i]; k.lathe([[0.075, 0], [0.05, 0.025], [0.045, 0.05], [0.05, 0.055], [0.03, 0.045]], 0x3d3560, x, Y, -0.58, { m: 'gloss' }); env.bin(t, x, Y + 0.05, -0.58, { w: 0.11, d: 0.11, tray: 0, label: '', count: 1 }); L.add(INFO[t][1], 0.24, 0.045, '#fff', '#3d3478', x, Y + 0.004, -0.43, -Math.PI / 2); });
+  Object.keys(INFO).forEach((t, i) => { const x = [-0.84, -0.58, -0.32, 0.52, 0.82][i]; k.lathe([[0.075, 0], [0.05, 0.025], [0.045, 0.05], [0.05, 0.055], [0.03, 0.045]], 0x3d3560, x, Y, -0.58, { m: 'gloss' }); env.bin(t, x, Y + 0.05, -0.58, { w: 0.11, d: 0.11, tray: 0, label: '', count: 1 }); L.add(INFO[t][1], 0.22, 0.045, '#fff', '#3d3478', x, Y + 0.004, -0.43, -Math.PI / 2); });
   k.lathe([[0.13, 0], [0.1, 0.02], [0.1, 0.035], [0.12, 0.06], [0.11, 0.06], [0.07, 0.03], [0.0001, 0.022]], 0xffb52e, 0, Y, -0.58, { m: 'gloss' }); k.ring(0.115, 0.007, 0x6cf5ff, 0, Y + 0.062, -0.58, { m: 'glow' });
   env.button({ x: 0, y: Y + 0.008, z: -0.4, r: 0.046, action: () => { if (!save.designed) { sfx2.nope(); return show('Design your alien first! Turn left, then press DONE.'); } if (!orb) { sfx2.nope(); return show('Put a planet in the bowl first!'); } travel(INFO[orb.type][0]); } }); L.add('TELEPORT', 0.17, 0.04, '#fff', '#e8335a', 0.17, Y + 0.004, -0.39, -Math.PI / 2);
   const nav = new Screen(1.1, 0.42, 1024); nav.mesh.position.set(0, 1.98, -1.35); nav.mesh.rotation.x = 0.12; env.group.add(nav.mesh); k.box(1.18, 0.5, 0.05, 0x2d2740, 0, 1.98, -1.385, { rx: 0.12, m: 'gloss' }); for (const s of [-1, 1]) k.cyl(0.015, 0.015, 0.6, 0xb8aee0, s * 0.4, 2.45, -1.42);
@@ -79,7 +79,7 @@ export default env => {
   rebuild(true);
   // career screen and your decorations
   const st = new Screen(1.05, 0.74, 896); st.mesh.position.set(1.72, 1.68, 0.27); st.mesh.rotation.y = -Math.PI / 2; env.group.add(st.mesh); k.box(0.05, 0.84, 1.15, 0x2d2740, 1.76, 1.68, 0.27, { m: 'gloss' });
-  st.draw((x, w, h) => { x.fillStyle = '#1b1440'; x.fillRect(0, 0, w, h); x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillStyle = '#ffd23f'; x.font = font(60); x.fillText('MY CAREER', w / 2, 60); x.fillStyle = '#5de06a'; x.font = font(72); x.fillText(`$${save.money}`, w / 2, 150); [['Cook', 'cook'], ['Mechanic', 'garage'], ['Postal clerk', 'post']].forEach(([n, id], i) => { const y = 250 + i * 110; x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = font(42, 800); x.fillText(n, 50, y); x.textAlign = 'right'; x.fillStyle = '#6cf5ff'; x.fillText(RANKS[save.rank[id]], w - 50, y); for (let s = 0; s < 5; s++) { x.fillStyle = s <= save.rank[id] ? '#ffd23f' : '#3d3478'; x.beginPath(); x.roundRect(50 + s * (w - 100) / 5, y + 30, (w - 100) / 5 - 10, 16, 8); x.fill(); } }); });
+  st.draw((x, w, h) => { x.fillStyle = '#1b1440'; x.fillRect(0, 0, w, h); x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillStyle = '#ffd23f'; x.font = font(60); x.fillText('MY CAREER', w / 2, 60); x.fillStyle = '#5de06a'; x.font = font(72); x.fillText(`$${save.money}`, w / 2, 150); [['Cook', 'cook'], ['Mechanic', 'garage'], ['Postal clerk', 'post'], ['Doctor', 'clinic']].forEach(([n, id], i) => { const y = 226 + i * 98; x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = font(42, 800); x.fillText(n, 50, y); x.textAlign = 'right'; x.fillStyle = '#6cf5ff'; x.fillText(RANKS[save.rank[id]], w - 50, y); for (let s = 0; s < 5; s++) { x.fillStyle = s <= save.rank[id] ? '#ffd23f' : '#3d3478'; x.beginPath(); x.roundRect(50 + s * (w - 100) / 5, y + 30, (w - 100) / 5 - 10, 16, 8); x.fill(); } }); });
   const mine = PRODUCTS.filter(p => p.kind === 'decor' && owns(p.id));
   ['plant', 'lamp', 'boombox', 'pet'].forEach((id, i) => { const z = -0.2 + i * 0.3; k.puck(0.1, 0.02, 0x8a7fd0, 0.7, Y + 0.01, z); if (!mine.some(p => p.decor === id)) return L.add('?', 0.06, 0.06, '#fff', '#8a7fd0', 0.7, Y + 0.022, z, -Math.PI / 2, -Math.PI / 2); const m = makeItem('p_decor_' + id); m.position.set(0.7, Y + 0.12, z); m.rotation.y = -Math.PI / 2; env.group.add(m); if (id === 'boombox') env.button({ x: 0.52, y: Y + 0.008, z, r: 0.024, color: 0x5de06a, action: toggleMusic }); });
   if (mine.length < 4) L.add('Decorations are sold on Zorptown', 0.66, 0.04, '#fff', '#3d3478', 0.47, Y + 0.003, 0.27, -Math.PI / 2, -Math.PI / 2);

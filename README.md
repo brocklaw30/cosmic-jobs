@@ -17,9 +17,10 @@ VR only works from an `https` link like that one. Opening the file directly give
 - **Grubulon, Cosmic Diner Chef:** grill patties (cooked after 6 seconds, burnt after 16, on fire after 24), raid the fridge behind you, and use the machine station on your left. Its four buttons swap between a radioactive microwave, a blender, a toaster and a sink. Try putting odd things in the microwave.
 - **Rustorb, Saucer Mechanic:** swap broken parts, scrub mud, hammer dents, pour star fuel, spray paint.
 - **Postopia, Parcel Post Clerk:** pack the box, shrink giant items with the shrink ray, stamp it, add a ribbon, pick a destination planet, and launch it.
-- **Zorptown:** buy outfits, hats, extras, body parts, skins, and decorations for your ship.
+- **Medulla, Alien Doctor:** pull out whatever they swallowed, plug in organs, mix potions, zap them, and give silly shots.
+- **Zorptown:** buy outfits, hats, extras, body parts, skins, and decorations for your ship. Stock and half-price sales change every day, and after every day you work.
 
-Each day has five customers. Perfect orders and happy aliens earn tips and promotions, and higher ranks get better wages and harder orders. Throwing things at the boss costs $1 a hit.
+Each day has five customers. Perfect orders and happy aliens earn tips and promotions, and higher ranks get better wages and harder orders. Throwing things at the boss costs $1 a hit. From day two of each job, some days have an event: low gravity, double tips, tiny customers, space bugs, donut rain or disco.
 
 ## Your look
 
@@ -39,7 +40,7 @@ Ten regulars visit your counter, each with their own taste: Morbella wants her p
 | Grab from afar | Point until a dot appears, then trigger | - |
 | Answer a customer | Touch an answer, or point and pull the trigger | Click it, or press 1, 2 or 3 |
 | Buttons and bell | Touch them | Click (Space rings the bell) |
-| Turn | Right stick | Drag empty space, or A / D |
+| Turn | Right stick | Drag empty space, W A S D, or drag an item to the screen edge |
 | Height | Left stick up / down | - |
 | Music | Button on the radio | Button on the radio, or M |
 
@@ -52,6 +53,7 @@ Dropped items vanish after about 6 seconds, or 25 if you cooked or made them. In
 `index.html` is generated. Edit the files in `src/`, then run `npm install` once and `npm run build` after each change.
 
 - `src/places/`: one file per planet, plus the ship. `job.js` has wages and promotion rules at the top
+- `src/places/job.js`: also has the daily events
 - `src/people.js`: the regulars and everything they say
 - `src/items.js`: everything you can pick up, and the shop stock and prices
 - `src/aliens.js`: body shapes, colors, hats, the boss
