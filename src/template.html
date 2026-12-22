@@ -15,6 +15,7 @@
   .playing #vr:disabled { opacity: 0; transition: opacity .5s; }
   @media (max-height: 520px), (max-width: 620px) { #help { max-width: 210px; font-size: 11px; padding: 8px 12px; } #help h1 { font-size: 20px; margin: 0 0 6px; } }
   #vr:focus-visible { outline: 3px solid #ffd23f; }
+  #oops { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, 80vw); padding: 22px 26px; border-radius: 16px; background: #fff; color: #241b4d; font-size: 17px; line-height: 1.45; }
 </style>
 </head>
 <body>
@@ -23,6 +24,16 @@ Pick up a planet, drop it in the bowl, and press TELEPORT to start a job.<br><br
 <b>Mouse:</b> drag things to move them, drag empty space to look. Drag something to the screen edge to turn with it. <b>W A S D</b> look around, <b>Space</b> rings the bell, <b>M</b> music.<br>
 <b>VR:</b> grab with trigger or grip. Point at far things and pull the trigger. Right stick turns, left stick changes your height.</div>
 <button id="vr" disabled>Checking for VR...</button>
+<div id="oops" hidden></div>
+<script>
+  // if the game can't start, say why instead of showing a blank page
+  addEventListener('error', function (e) {
+    if (window.cosmic) return;
+    var gl = false; try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch (x) {}
+    var o = document.getElementById('oops'), b = document.getElementById('vr'); o.hidden = false; b.disabled = true; b.textContent = 'Game not started';
+    o.textContent = gl ? 'The game hit a problem while starting: ' + e.message : 'This browser has no 3D graphics (WebGL). Turn on "graphics acceleration" in the browser settings and restart it, or try another browser.';
+  });
+</script>
 <script>/*BUNDLE*/</script>
 </body>
 </html>
