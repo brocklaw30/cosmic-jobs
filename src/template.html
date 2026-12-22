@@ -7,13 +7,13 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #140d38; font-family: "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif; }
   canvas { display: block; }
-  #help { position: fixed; left: 12px; top: 12px; max-width: 270px; padding: 12px 16px; border-radius: 16px; background: #241b4dee; color: #fff; font-size: 13px; line-height: 1.4; pointer-events: none; transition: opacity .5s; }
-  #help h1 { margin: 0 0 6px; font-size: 24px; color: #ffd23f; }
+  #help { position: fixed; left: 12px; top: 12px; max-width: 270px; padding: 12px 16px; border-radius: 16px; background: linear-gradient(160deg, #3a2378ee, #140d38ee); border: 2px solid #ffffff2e; box-shadow: 0 8px 30px #0006; color: #fff; font-size: 13px; line-height: 1.4; pointer-events: none; transition: opacity .5s; }
+  #help h1 { margin: 0 0 8px; font-size: 32px; line-height: 1; letter-spacing: .5px; font-weight: 900; color: #ffd23f; text-shadow: 0 2px 0 #ff7a4d, 0 4px 0 #e8335a, 0 6px 0 #7a2a8a, 0 8px 14px #0008; }
   .playing #help { opacity: 0; }
-  #vr { position: fixed; right: 12px; top: 12px; max-width: 200px; padding: 16px 26px; border: 0; border-radius: 16px; background: #e8335a; color: #fff; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; }
-  #vr:disabled { background: #241b4dcc; font-size: 12px; font-weight: 500; padding: 8px 12px; cursor: default; pointer-events: none; }
+  #vr { position: fixed; right: 12px; top: 12px; max-width: 200px; padding: 16px 26px; border: 0; border-radius: 16px; background: linear-gradient(#ff5f8a, #d9285a); box-shadow: 0 4px 0 #8a1440, 0 0 30px #ff5f8a88; color: #fff; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; }
+  #vr:disabled { box-shadow: none; background: #241b4dcc; font-size: 12px; font-weight: 500; padding: 8px 12px; cursor: default; pointer-events: none; }
   .playing #vr:disabled { opacity: 0; transition: opacity .5s; }
-  @media (max-height: 520px), (max-width: 620px) { #help { max-width: 210px; font-size: 11px; padding: 8px 12px; } #help h1 { font-size: 16px; margin: 0 0 2px; } }
+  @media (max-height: 520px), (max-width: 620px) { #help { max-width: 210px; font-size: 11px; padding: 8px 12px; } #help h1 { font-size: 20px; margin: 0 0 6px; } }
   #vr:focus-visible { outline: 3px solid #ffd23f; }
 </style>
 </head>

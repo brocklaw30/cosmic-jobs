@@ -61,7 +61,9 @@ function outfitInto(k, id, rr, H, lift) {
   if (id === 10) { shell(0.03, 0.56, c, 0.016, { m: 'gloss' }); for (let i = 0; i < 46; i++) dot(0.07 + (i * 0.618 % 1) * 0.46, i * 2.4, 0.013, [0xffffff, 0xffe45c, 0x7df0ff][i % 3], { m: i % 2 ? 'glow' : 'gloss', seg: 6, seg2: 4 }); for (const s of [-1, 1]) patch(0.49, 0.06, 0.22, 0xffffff, 0.026, false, s * 0.32); }
   if (id === 11) { const r = rr(H * 0.3); shell(0.28, 0.57, c); k.lathe([[r + 0.13, 0.02], [r + 0.1, H * 0.1], [r + 0.04, H * 0.22], [r + 0.012, H * 0.31]], c, 0, lift - 0.02, 0, { seg: 32 }); shell(0.29, 0.32, 0xffd23f, 0.024, { m: 'gloss' }); for (let i = 0; i < 18; i++) dot(0.34 + (i * 0.618 % 1) * 0.2, i * 2.4, 0.013, 0xffe45c, { m: 'glow', seg: 6, seg2: 4 }); for (let i = 0; i < 12; i++) k.ball(0.014, 0xffe45c, Math.sin(i * 0.52) * (r + 0.1), lift + H * 0.09 + (i % 3) * 0.05, Math.cos(i * 0.52) * (r + 0.1 - (i % 3) * 0.02), { m: 'glow', seg: 6, seg2: 4 }); }
 }
-const eyeGeo = r => new Kit().ball(r, 0xffffff, 0, 0, 0, { m: 'gloss', seg: 20, seg2: 14 }).ball(r * 0.56, 0x241540, 0, 0, r * 0.56, { m: 'gloss' }).ball(r * 0.15, 0xffffff, r * 0.2, r * 0.22, r * 1.03, { m: 'glow', seg: 8, seg2: 6 }).build(false);
+const IRIS = [0x2fbf6a, 0x8a4fe0, 0x2f8fe0, 0x2fb5a8, 0xf09a1a, 0xe0508a, 0x4fc43a, 0x3a7de0, 0x2a9d8f, 0xffb52e, 0x4fa8f0, 0xffd23f];
+const cap = (k, r, ang, c) => k.add(new THREE.SphereGeometry(r, 24, 6, 0, Math.PI * 2, 0, ang), c, 0, 0, 0, { rx: Math.PI / 2, m: 'gloss' });
+const eyeGeo = (r, iris) => { const k = new Kit(), I = new THREE.Color(iris); k.ball(r, 0xffffff, 0, 0, 0, { m: 'gloss', seg: 24, seg2: 16 }); cap(k, r * 1.004, 0.7, I.clone().multiplyScalar(0.35).getHex()); cap(k, r * 1.01, 0.62, iris); cap(k, r * 1.014, 0.5, I.clone().lerp(new THREE.Color(0xffffff), 0.3).getHex()); cap(k, r * 1.02, 0.36, 0x0d0620); return k.ball(r * 0.15, 0xffffff, r * 0.27, r * 0.33, r * 0.92, { seg: 9, seg2: 7, sz: 0.5 }).ball(r * 0.07, 0xffffff, -r * 0.24, -r * 0.22, r * 0.96, { seg: 7, seg2: 5, sz: 0.5 }).build(false); };
 
 export function makeAlien(spec, boss = false) {
   const g = new THREE.Group(), body = BODIES[spec.body], H = body[1], c = COLORS[spec.color][1], skin = boss ? 0x7385b8 : c, dark = shade(skin, 0.78), k = new Kit(), rr = y => R(body, y);
@@ -79,19 +81,21 @@ export function makeAlien(spec, boss = false) {
   }
   if (spec.pattern === 3) for (let i = 1; i < 8; i++) { const y = H * i * 0.115; k.lathe([[rr(y - 0.024) + 0.001, -0.024], [rr(y) + 0.006, 0], [rr(y + 0.024) + 0.001, 0.024]], dark, 0, y + lift, 0, {}); }
   // eyes
-  const eyes = [], ey = H * 0.77 + lift, front = (x, y) => Math.sqrt(Math.max(0.001, rr(y - lift) ** 2 - x * x));
-  const eye = (r, x, y, z) => { const e = eyeGeo(r); e.position.set(x, y, z); g.add(e); eyes.push(e); };
+  const eyes = [], lids = [], ey = H * 0.77 + lift, front = (x, y) => Math.sqrt(Math.max(0.001, rr(y - lift) ** 2 - x * x));
+  const eye = (r, x, y, z) => { const e = eyeGeo(r, boss ? 0xffb52e : IRIS[spec.color % IRIS.length]); e.position.set(x, y, z); g.add(e); eyes.push(e); const l = new Kit().add(new THREE.SphereGeometry(r * 1.07, 20, 9, 0, Math.PI * 2, 0, Math.PI / 2), shade(skin, 0.86), 0, 0, 0, { m: skinM }).build(false); l.position.set(x, y, z); l.rotation.x = -1; l.userData.side = Math.sign(x); g.add(l); lids.push(l); };
   if (spec.eyes === 0) { eye(0.125, 0, ey, front(0, ey) - 0.05); }
   if (spec.eyes === 1) for (const s of [-1, 1]) eye(0.085, s * 0.088, ey, front(0.088, ey) - 0.03);
   if (spec.eyes === 2) for (const s of [-1, 0, 1]) eye(s ? 0.062 : 0.078, s * 0.125, ey + (s ? 0 : 0.05), front(s * 0.125, ey) - 0.02);
   if (spec.eyes === 3) for (const s of [-1, 1]) { k.cyl(0.026, 0.036, 0.26, skin, s * 0.12, H + lift + 0.02, 0.06, { rz: -s * 0.25, m: skinM }); eye(0.082, s * 0.155, H + lift + 0.17, 0.07); }
   // mouth
   const my = H * (spec.eyes === 3 ? 0.76 : 0.63) + lift, mz = front(0, my);
-  if (boss) { k.pill(0.02, 0.07, 0x3a1030, 0, my - 0.02, mz - 0.004, { rz: Math.PI / 2 }); for (const s of [-1, 1]) k.ball(0.07, 0x3d3350, s * 0.05, my + 0.025, mz, { sy: 0.42, sz: 0.5, rz: -s * 0.35 }); }
-  else if (spec.mouth === 0) k.ring(0.062, 0.012, 0x3a1030, 0, my + 0.03, mz - 0.004, { rx: 0, rz: Math.PI, arc: Math.PI, seg: 14 });
-  else if (spec.mouth === 1) { k.ball(0.085, 0x3a1030, 0, my, mz - 0.03, { sy: 0.6, sz: 0.55 }); for (let i = -2; i <= 2; i++) k.box(0.024, 0.022, 0.014, 0xffffff, i * 0.026, my + 0.024 - Math.abs(i) * 0.003, mz + 0.004, { r: 0.004, m: 'gloss' }); k.ball(0.035, 0xff7a9a, 0, my - 0.026, mz - 0.004, { sy: 0.4 }); }
-  else if (spec.mouth === 2) { k.ring(0.026, 0.011, dark, 0, my, mz, { rx: 0, seg: 14 }); k.ball(0.026, 0x3a1030, 0, my, mz - 0.006, { sz: 0.4 }); }
-  else { k.pill(0.012, 0.1, 0x3a1030, 0, my, mz, { rz: Math.PI / 2 + 0.12 }); for (const s of [-1, 1]) k.cyl(0.013, 0.002, 0.035, 0xffffff, s * 0.034, my + s * 0.008 + 0.012, mz + 0.012, { rx: Math.PI, seg: 8, m: 'gloss' }); }
+  const mk = new Kit();
+  if (boss) { mk.pill(0.02, 0.07, 0x3a1030, 0, 0 - 0.02, 0 - 0.004, { rz: Math.PI / 2 }); for (const s of [-1, 1]) mk.ball(0.07, 0x3d3350, s * 0.05, 0 + 0.025, 0, { sy: 0.42, sz: 0.5, rz: -s * 0.35 }); }
+  else if (spec.mouth === 0) mk.ring(0.062, 0.012, 0x3a1030, 0, 0 + 0.03, 0 - 0.004, { rx: 0, rz: Math.PI, arc: Math.PI, seg: 14 });
+  else if (spec.mouth === 1) { mk.ball(0.085, 0x3a1030, 0, 0, 0 - 0.03, { sy: 0.6, sz: 0.55 }); for (let i = -2; i <= 2; i++) mk.box(0.024, 0.022, 0.014, 0xffffff, i * 0.026, 0 + 0.024 - Math.abs(i) * 0.003, 0 + 0.004, { r: 0.004, m: 'gloss' }); mk.ball(0.035, 0xff7a9a, 0, 0 - 0.026, 0 - 0.004, { sy: 0.4 }); }
+  else if (spec.mouth === 2) { mk.ring(0.026, 0.011, dark, 0, 0, 0, { rx: 0, seg: 14 }); mk.ball(0.026, 0x3a1030, 0, 0, 0 - 0.006, { sz: 0.4 }); }
+  else { mk.pill(0.012, 0.1, 0x3a1030, 0, 0, 0, { rz: Math.PI / 2 + 0.12 }); for (const s of [-1, 1]) mk.cyl(0.013, 0.002, 0.035, 0xffffff, s * 0.034, 0 + s * 0.008 + 0.012, 0 + 0.012, { rx: Math.PI, seg: 8, m: 'gloss' }); }
+  const mouth = mk.build(false); mouth.position.set(0, my, mz); g.add(mouth);
   for (const s of [-1, 1]) if (!boss) k.ball(0.032, new THREE.Color(skin).lerp(new THREE.Color(0xff5577), 0.4).getHex(), s * 0.145, my + 0.03, front(0.145, my + 0.03) - 0.02, { sy: 0.6, sz: 0.5 });
   const top = H + lift - 0.05; if (spec.eyes !== 3 || spec.hat > 2) hatInto(k, spec.hat, top);
   if (spec.outfit) outfitInto(k, spec.outfit, rr, H, lift);
@@ -114,7 +118,7 @@ export function makeAlien(spec, boss = false) {
   });
   let brows = null;
   if (boss) brows = [-1, 1].map(s => { const b = new Kit().box(0.13, 0.034, 0.045, 0x3d3350, 0, 0, 0, { r: 0.015 }).build(false); b.position.set(s * 0.115, ey + 0.135, front(0.115, ey + 0.13) + 0.03); g.add(b); return b; });
-  g.userData = { eyes, arms, brows, squash: 0, mood: 0, wave: 0, top: H + lift, seed: Math.random() * 9 };
+  g.userData = { eyes, lids, mouth, plain: !boss && spec.mouth === 0, sleepy: spec.mouth === 3 ? 0.3 : 0, arms, brows, talk: 0, squash: 0, mood: 0, wave: 0, top: H + lift, seed: Math.random() * 9 };
   return g;
 }
 const tv = new THREE.Vector3();
@@ -122,8 +126,11 @@ export function animateAlien(a, t, dt, target) {
   const u = a.userData; t += u.seed;
   for (const e of u.eyes) {
     if (target) { e.lookAt(tv.copy(target)); e.rotation.set(THREE.MathUtils.clamp(e.rotation.x, -0.6, 0.6), THREE.MathUtils.clamp(e.rotation.y, -0.7, 0.7), 0); }
-    e.scale.y = t % 3.7 < 0.13 ? 0.08 : 1;
   }
+  // eyelids: blink, squint when cross, wide when happy. mouths flap while talking and droop when sad
+  const b = t % 3.7, blink = b < 0.16 ? Math.sin(b / 0.16 * Math.PI) : 0, rest = u.mood < 0 ? -0.42 : u.mood > 0 ? -1.25 : -0.98 + u.sleepy;
+  for (const l of u.lids) { const to = rest + (1.05 - rest) * blink; l.rotation.x += (to - l.rotation.x) * Math.min(1, dt * (blink ? 40 : 14)); l.rotation.z += ((u.mood < 0 ? -l.userData.side * 0.38 : 0) - l.rotation.z) * Math.min(1, dt * 9); }
+  u.talk = Math.max(0, u.talk - dt); { const o = u.talk > 0 ? 1 + Math.abs(Math.sin(t * 17)) * 1.1 : 1, f = u.plain && u.mood < 0 ? -1 : 1, m = u.mouth; m.scale.y += (o * f - m.scale.y) * Math.min(1, dt * 22); m.scale.x += ((u.talk > 0 ? 0.9 + Math.sin(t * 11) * 0.12 : u.mood > 0 ? 1.22 : 1) - m.scale.x) * Math.min(1, dt * 14); }
   u.squash = Math.max(0, u.squash - dt * 2); u.wave = Math.max(0, u.wave - dt);
   const s = 1 + Math.sin(t * 2.4) * 0.012 - Math.sin(u.squash * 9.4) * u.squash * 0.22; a.scale.set((2 - s) * (u.size || 1), s * (u.size || 1), (2 - s) * (u.size || 1));
   for (const m of u.arms) { const up = u.wave > 0 && (m.userData.s > 0 || u.mood > 0) ? 2.3 + Math.sin(t * 14) * 0.3 : 0.45 + Math.sin(t * 2 + m.userData.s) * 0.05; m.rotation.z += (m.userData.s * up - m.rotation.z) * Math.min(1, dt * 10); }

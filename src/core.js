@@ -1,6 +1,7 @@
 // The engine: rendering, physics, VR hands, mouse controls, teleporting.
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
+import { U, LOOK, useRenderer, softMesh, soft, updateSoft, blots, tunnel } from './look.js';
 import { Kit, Labels, dispose, freeze, MATS } from './kit.js';
 import { ITEMS, makeItem } from './items.js';
 import { COLORS, OUTFITS } from './aliens.js';
@@ -15,12 +16,13 @@ export const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreferen
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
 renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor'); renderer.xr.setFoveation(1);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.06; useRenderer(renderer);
 document.body.prepend(renderer.domElement);
-export const scene = new THREE.Scene();
-const hemi = new THREE.HemisphereLight(0xffffff, 0x8f7fb5, 1.75); scene.add(hemi);
-export const sun = new THREE.DirectionalLight(0xfff2dd, 1.55); sun.position.set(1.7, 4.2, 2.4); sun.castShadow = true;
+export const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0, 0.01);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x8f7fb5, 1.5); scene.add(hemi);
+export const sun = new THREE.DirectionalLight(0xfff2dd, 2.0); sun.position.set(1.7, 4.2, 2.4); sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -2.3, right: 2.3, top: 2.6, bottom: -2.3, near: 0.5, far: 10 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.012; sun.shadow.radius = 3; scene.add(sun);
-export const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.03, 300);
+export const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.03, 420);
 export const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
 let yaw = 0, pitch = -0.42, heightOff = 0;
 const deskCam = () => { pitch = THREE.MathUtils.clamp(pitch, -1.35, 1.1); camera.position.set(Math.sin(yaw) * 0.44, 1.74, 0.1 + Math.cos(yaw) * 0.44); camera.rotation.set(pitch, yaw, 0, 'YXZ'); };   // stand back a little so the counters fit on screen
@@ -35,7 +37,7 @@ world.allowSleep = true; world.defaultContactMaterial.friction = 0.5; world.defa
 
 // ---------- A place (ship, job or shop) is built with one of these ----------
 export class Env {
-  constructor() { this.group = new THREE.Group(); this.kit = new Kit(); this.labels = new Labels(); this.bodies = []; this.surfaces = []; this.hovers = []; this.bins = []; this.buttons = []; }
+  constructor() { this.group = new THREE.Group(); this.kit = new Kit(); this.labels = new Labels(); this.bodies = []; this.surfaces = []; this.hovers = []; this.bins = []; this.buttons = []; this.blots = []; }
   solid(w, h, d, x, y, z) {   // invisible collision box; the mouse can put things on it
     const b = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(w / 2, h / 2, d / 2)) }); b.position.set(x, y, z); world.addBody(b); this.bodies.push(b);
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d)); m.position.set(x, y, z); m.updateMatrixWorld(); this.surfaces.push(m); b.mesh = m; return b;
@@ -43,7 +45,7 @@ export class Env {
   // a spot the mouse can hold things over, without blocking clicks on what is inside
   target(w, h, d, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d)); m.position.set(x, y, z); m.updateMatrixWorld(); this.hovers.push(m); }
   // endless supply of an item. Give w/d to get a tray; label on the side facing you
-  bin(type, x, y, z, { w = 0.22, d = 0.24, tray = 0x7a6ff0, side = 'x', reach = 0.15, label, count = 3, ry = 0 } = {}) {
+  bin(type, x, y, z, { w = 0.22, d = 0.24, tray = 0x7a6ff0, side = 'x', reach = 0.15, label, count = 3, ry = 0, live = false } = {}) {
     const k = this.kit, def = ITEMS[type], g = new THREE.Group();
     if (tray) {
       const t2 = new THREE.Color(tray).multiplyScalar(0.8).getHex();
@@ -52,7 +54,12 @@ export class Env {
       k.box(0.016, 0.055, d, tray, x + w / 2 - 0.008, y + 0.028, z, { r: 0.007 }); k.box(0.016, 0.055, d, tray, x - w / 2 + 0.008, y + 0.028, z, { r: 0.007 });
     }
     const n = def.h > 0.05 ? 1 : count;
-    const pile = new THREE.Group(); for (let i = 0; i < n; i++) { const m = makeItem(type); m.position.set((i % 2 ? 0.008 : 0), (tray ? 0.021 : 0) + def.h * (i + 0.5), i % 2 ? -0.006 : 0); m.rotation.y = ry + i * 0.7; pile.add(m); } g.add(freeze(pile, 1, 0));   // one mesh per material keeps this fast
+    const pile = new THREE.Group(); for (let i = 0; i < n; i++) { const m = makeItem(type); m.position.set((i % 2 ? 0.008 : 0), (tray ? 0.021 : 0) + def.h * (i + 0.5), i % 2 ? -0.006 : 0); m.rotation.y = ry + i * 0.7; pile.add(m); }
+    const solid = freeze(pile, 1, 0); if (live) g.add(solid); else for (const m of [...solid.children]) {   // still things are baked into the room, which keeps this fast
+      const kind = Object.keys(MATS).find(q => MATS[q] === m.material); if (!kind && !m.material.vertexColors) { g.add(m); continue; }
+      const geo = m.geometry; geo.translate(x, y, z); if (!kind) { const c = geo.attributes.color, t = m.material.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * t.r, c.getY(i) * t.g, c.getZ(i) * t.b); } k.parts[kind || 'gloss'].push(geo);
+    }
+    if (!live) { const hit = new THREE.Mesh(new THREE.BoxGeometry(def.r * 2, def.h * n, def.r * 2)); hit.visible = false; hit.position.y = 0.021 + def.h * n / 2; g.add(hit); } this.blots.push([x, y + (tray ? 0.0215 : 0.0015), z, def.r * 2.9, def.r * 2.9, 0.5]); if (tray) this.blots.push([x, y + 0.001, z, w * 1.28, d * 1.28, 0.42]);
     g.position.set(x, y, z); this.group.add(g);
     if (label !== '') {
       const s = side === 'x' ? -1 : 1, text = label || def.bin || def.name;
@@ -62,10 +69,11 @@ export class Env {
     const b = this.solid(w * 0.96, 0.05, d * 0.96, x, y + 0.025, z), bin = { type, g, pos: V(x, y + 0.05 + def.h / 2, z), reach, body: b };
     g.traverse(o => { o.userData.bin = bin; }); b.mesh.userData.bin = bin; this.bins.push(bin); return bin;
   }
-  button({ x, y, z, r = 0.035, color = 0xe8335a, action, hold = 0, rx = 0, ry = 0, ring = 0x3d3560 }) {
+  button({ x, y, z, r = 0.035, color = 0xe8335a, action, hold = 0, rx = 0, ry = 0, ring = 0x3d3560, hides = false }) {
     const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.set(rx, ry, 0, 'YXZ');
-    g.add(new Kit().puck(r * 1.3, 0.014, ring, 0, 0, 0, { m: 'gloss' }).build());
-    const cap = new Kit().lathe([[r, 0], [r, r * 0.35], [r * 0.85, r * 0.6], [0.0001, r * 0.72]], color, 0, 0.004, 0, { m: 'gloss' }).build(); g.add(cap); this.group.add(g);
+    if (hides) g.add(new Kit().puck(r * 1.3, 0.014, ring, 0, 0, 0, { m: 'gloss' }).build()); else { const old = this.kit.base.clone(); g.updateMatrix(); this.kit.base.multiply(g.matrix); this.kit.puck(r * 1.3, 0.014, ring, 0, 0, 0, { m: 'gloss' }); this.kit.ring(r * 1.12, r * 0.07, new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.35).getHex(), 0, 0.007, 0, { m: 'glow', seg2: 5 }); this.kit.base.copy(old); if (!rx) this.blots.push([x, y - 0.006, z, r * 4, r * 4, 0.4]); }
+    const hit = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.25, r * 1.3, 0.04)); hit.visible = false; g.add(hit);
+    const cap = new Kit().lathe([[r, 0], [r, r * 0.3], [r * 0.96, r * 0.44], [r * 0.86, r * 0.56], [r * 0.66, r * 0.65], [r * 0.38, r * 0.7], [0.0001, r * 0.72]], color, 0, 0.004, 0, { m: 'gloss' }).build(); g.add(cap); this.group.add(g);
     const b = { pos: V(x, y, z), r: Math.max(0.045, r + 0.018), action, hold, cap, t: 0, inside: new Set(), press: 0, on: true, g };
     g.traverse(o => { o.userData.button = b; }); this.buttons.push(b); return b;
   }
@@ -74,7 +82,7 @@ export class Env {
     const g = new THREE.Group(); g.add(mesh); this.group.add(g); const b = { pos: g.position, box: [w / 2, h / 2], r: 0.06, action, hold: 0, cap: new THREE.Group(), t: 0, inside: new Set(), press: 0, on: false, g, armed: 0 };
     g.visible = false; g.traverse(o => { o.userData.button = b; }); this.buttons.push(b); return b;
   }
-  finish() { this.group.add(this.kit.build(), this.labels.build()); return this; }
+  finish() { this.group.add(this.kit.build(true, true), this.labels.build()); if (this.blots.length) this.group.add(blots(this.blots)); return this; }
 }
 export const G = { place: null, env: null, items: [], hands: [], holders: [], heldBy: i => G.holders.find(h => h.item === i) };
 
@@ -136,10 +144,12 @@ function updateItems(dt) {
 const P = 90, pm = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 5), new THREE.MeshBasicMaterial(), P), ps = Array.from({ length: P }, () => ({ l: 0, p: V(0, 0, 0), v: V(0, 0, 0), s: 0 }));
 pm.frustumCulled = false; const pc = new THREE.Color(), pM = new THREE.Matrix4(); for (let i = 0; i < P; i++) pm.setColorAt(i, pc.set(0xffffff)); scene.add(pm); let pi = 0;
 export function puff(pos, color, n = 1, { speed = 0.12, up = 0.25, size = 0.018, life = 1, grav = 0 } = {}) {
+  if (!grav) return soft(pos, color, n, { speed, up, size, life });   // steam, fire, sparkles; things that fall stay solid
   for (let i = 0; i < n; i++) { const q = ps[pi]; q.l = q.L = life * (0.7 + Math.random() * 0.5); q.p.copy(pos); q.v.randomDirection().multiplyScalar(speed); q.v.y += up; q.s = size * (0.6 + Math.random() * 0.8); q.g = grav; pm.setColorAt(pi, pc.set(Array.isArray(color) ? color[Math.random() * color.length | 0] : color)); pm.instanceColor.needsUpdate = true; pi = (pi + 1) % P; }
 }
 export const confetti = pos => puff(pos, [0xff5fa8, 0xffd23f, 0x59b8ff, 0x5de06a, 0xb98bff], 45, { speed: 1.5, up: 1.4, size: 0.017, life: 1.8, grav: 2.6 });
-function updateParticles(dt) { ps.forEach((q, i) => { if (q.l > 0) { q.l -= dt; q.v.y -= q.g * dt; q.p.addScaledVector(q.v, dt); } const s = q.l > 0 ? q.s * Math.sin(Math.min(1, q.l / q.L * 1.3) * 1.57) : 0; pm.setMatrixAt(i, pM.makeScale(s, s, s).setPosition(q.p)); }); pm.instanceMatrix.needsUpdate = true; }
+scene.add(softMesh);
+function updateParticles(dt) { updateSoft(dt); ps.forEach((q, i) => { if (q.l > 0) { q.l -= dt; q.v.y -= q.g * dt; q.p.addScaledVector(q.v, dt); } const s = q.l > 0 ? q.s * Math.sin(Math.min(1, q.l / q.L * 1.3) * 1.57) : 0; pm.setMatrixAt(i, pM.makeScale(s, s, s).setPosition(q.p)); }); pm.instanceMatrix.needsUpdate = true; }
 
 // ---------- VR hands ----------
 function gloveKit(grab) {
@@ -259,36 +269,39 @@ function updateMouse(t, dt) {
 }
 
 // ---------- Teleporting ----------
-const fade = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), new THREE.MeshBasicMaterial({ color: 0xbdfcff, side: THREE.BackSide, transparent: true, opacity: 0, depthTest: false, depthWrite: false })); fade.renderOrder = 999; fade.visible = false; camera.add(fade);
-const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 3, 32, 8, true), new THREE.MeshBasicMaterial({ color: 0x6cf5ff, side: THREE.DoubleSide, transparent: true, opacity: 0, wireframe: true, depthWrite: false })); beam.visible = false; scene.add(beam);
+scene.add(tunnel);
+const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 3, 32, 8, true), new THREE.MeshBasicMaterial({ color: 0x6cf5ff, side: THREE.DoubleSide, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); beam.visible = false; scene.add(beam);
 let travelling = null, builders = {};
 export const setPlaces = b => { builders = b; };
-export function travel(name) { if (travelling) return; travelling = { name, t: 0, done: false }; sfx2.warp(); }
+export function travel(name) { if (travelling) return; travelling = { name, t: 0, done: false }; tunnel.material.uniforms.hue.value.set({ cook: 0xffa06a, garage: 0xffc25a, post: 0x8fdcff, clinic: 0x7af0c0, shop: 0xff8ae0 }[name] || 0x8f9dff); sfx2.warp(); }
 export function enter(name) {
   for (const h of G.holders) h.item = null; [...items].forEach(removeItem);
   if (G.env) { G.place.exit?.(); G.env.bodies.forEach(b => world.removeBody(b)); dispose(G.env.group); }
-  G.env = new Env(); G.place = null; G.place = builders[name](G.env); G.place.name = name; G.env.finish(); scene.add(G.env.group); dressHands();
+  G.env = new Env(); G.place = null; G.place = builders[name](G.env); G.place.name = name; G.env.finish(); scene.add(G.env.group); scene.fog.color.copy(LOOK.fog); scene.fog.density = LOOK.density; hemi.intensity = LOOK.power; hemi.color.copy(LOOK.sky); hemi.groundColor.copy(LOOK.bounce); sun.color.copy(LOOK.sun); quality(); dressHands();
   if (renderer.xr.isPresenting) recenter(); else { yaw = 0; pitch = -0.42; deskCam(); }
 }
 function updateTravel(dt) {
   if (!travelling) return; const T = travelling; T.t += dt;
-  const a = T.done ? 1 - (T.t - 1.5) / 0.7 : THREE.MathUtils.clamp((T.t - 0.8) / 0.6, 0, 1); fade.visible = a > 0; fade.material.opacity = Math.max(0, a);
-  beam.visible = !T.done; beam.position.set(head.x, 1.4, head.z); beam.rotation.y += dt * 5; beam.scale.y = Math.min(1, T.t * 1.6); beam.material.opacity = Math.min(0.7, T.t);
-  if (!T.done && T.t > 1.5) { T.done = true; T.t = 1.5; enter(T.name); sfx2.land(); } else if (T.done && a <= 0) { travelling = null; fade.visible = false; }
+  const a = T.t < 1.4 ? THREE.MathUtils.smoothstep(T.t, 0.8, 1.35) : 1 - THREE.MathUtils.smoothstep(T.t, 3.0, 3.7); tunnel.visible = a > 0; tunnel.material.uniforms.a.value = a; tunnel.position.copy(head);
+  beam.visible = !T.done; beam.position.set(head.x, 1.4, head.z); beam.rotation.y += dt * 5; beam.scale.y = Math.min(1, T.t * 1.6); beam.material.opacity = Math.min(0.4, T.t * 0.5); if (!T.done && Math.random() < 0.7) puff(tV.set(head.x + Math.sin(T.t * 9) * 0.6, T.t * 1.6, head.z + Math.cos(T.t * 9) * 0.6), [0x6cf5ff, 0xff8ae0], 2, { speed: 0.1, size: 0.02 });
+  if (!T.done && T.t > 1.4) { T.done = true; T.t = 1.4; enter(T.name); } else if (T.done && T.t > 3.0 && !T.rang) { T.rang = true; sfx2.land(); } if (T.done && T.t > 3.7) { travelling = null; tunnel.visible = false; }
 }
 
 // ---------- Main loop ----------
-let last = 0;
+let last = 0, level = 0, odd = 0; renderer.shadowMap.autoUpdate = false;
+function quality() { G.env.group.traverse(o => { if (o.userData.fx) o.visible = level < 1; }); if (level > 1) sun.castShadow = false; }
 export function tick(ms) {
   const t = ms / 1000, real = t - last, dt = Math.min(0.05, Math.max(0.001, real)); last = t; clock += dt;
   const xr = renderer.xr.isPresenting; camera.getWorldPosition(head);
   if (xr) {
     if (settle > 0 && (settle -= dt) <= 0) { heightOff = camera.position.y < 1.3 ? 1.5 - camera.position.y : 0; recenter(); }   // sitting down? raise you to counter height
     updateHands(t, dt);
-    if (!document.hidden && real < 0.5 && settle <= 0) { frames++; slow += real; if (frames === 200) { if (slow / frames > 1 / 55 && sun.castShadow) { sun.castShadow = false; } frames = slow = 0; } }   // drop shadows if the headset struggles
+    if (!document.hidden && real < 0.5 && settle <= 0) { frames++; slow += real; if (frames === 200) { if (slow / frames > 1 / 58 && level < 2) { level++; quality(); } frames = slow = 0; } }   // simplify a step if the headset struggles
   } else updateMouse(t, dt);
   for (const b of G.env.buttons) { b.press = Math.max(0, b.press - dt * 5); b.cap.position.y = -b.r * 0.35 * Math.max(b.press, b.hold && b.t > 0 ? b.t / b.hold : 0); }
   world.step(1 / 72, dt, 4); updateItems(dt); G.place.update?.(dt, clock); updateParticles(dt); updateTravel(dt);
+  U.uTime.value = clock; if (xr) { const l = renderer.xr.getBaseLayer?.(); U.uPx.value = (l?.framebufferHeight || l?.textureHeight || 1800) / 2; } else U.uPx.value = renderer.domElement.height / 2;
+  if ((odd ^= 1) || !xr) renderer.shadowMap.needsUpdate = true;   // shadows refresh every other frame in the headset
   renderer.render(scene, camera);
 }
 export { MATS };

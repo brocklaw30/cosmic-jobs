@@ -13,7 +13,7 @@ const INFO = { orbCook: ['cook', 'GRUBULON', 'Cosmic Diner Chef', '#ff8a5c'], or
 const BOWL = new THREE.Vector3(0, Y + 0.075, -0.58);
 export default env => {
   const k = env.kit, L = env.labels; let orb = null, me, disco = null;
-  env.group.add(makeWorld({ top: 0x140d38, low: 0x2a1a5e, moons: [[11, 0xff8a5c, -34, 6, -70], [7, 0x8fd8ff, 26, 20, -80, 0xffffff], [5, 0xc46a3a, 36, -8, -60], [4, 0x52cf8a, -8, 26, -75], [5, 0xff9ac8, 12, -10, -60]] }));
+  env.group.add(makeWorld({ mid: 0x1a1048, nebA: 0x8a4fff, nebB: 0xff5fb0, neb: 1.25, sun: 0xffd9b0, sunDir: [0.35, 0.12, -0.93], seed: 41, power: 2.35, rimA: 0xff7ad8, rimB: 0x6ae8ff, rim: 0.45, top: 0x140d38, low: 0x2a1a5e, moons: [[11, 0xff8a5c, -34, 6, -70], [7, 0x8fd8ff, 26, 20, -80, 0xffffff], [5, 0xc46a3a, 36, -8, -60], [4, 0x52cf8a, -8, 26, -75], [5, 0xff9ac8, 12, -10, -60]] }));
   // the ship itself, in the paint you picked
   const PAINTS = [['Classic', 0xe9e4f5, 0x8a7fd0, 0xff7a4d], ['Mint', 0xd8f5e8, 0x3fae8a, 0xffd23f], ['Hot pink', 0xffe0ee, 0xe8559a, 0x6cf5ff], ['Midnight', 0x3a3566, 0x252048, 0x9dff3a], ['Lava', 0x5a2a35, 0x3d1a28, 0xff6a2a], ['Ocean', 0xd5ecff, 0x2f7fd6, 0xffb52e], ['Royal gold', 0xfff0c8, 0xd99a1a, 0x8a3cd0], ['Slime', 0xe4ffc4, 0x6fc02f, 0xe8335a]];
   let shell = null;
@@ -26,9 +26,9 @@ export default env => {
       const a = i * Math.PI / 8, x = Math.sin(a) * 2.1, z = Math.cos(a) * 2.1; if (Math.cos(a) < -0.6) continue;
       q.at(x, 0, z, a, 1, () => { q.box(0.84, 2.7, 0.08, 0xe9e4f5, 0, 1.35, 0, { r: 0.03 }); q.box(0.7, 0.75, 0.05, 0x8a7fd0, 0, 0.45, -0.035, { r: 0.05 }); q.box(0.7, 0.1, 0.06, 0xff7a4d, 0, 0.95, -0.035, { r: 0.03, m: 'gloss' }); q.box(0.62, 0.9, 0.04, 0xd6cdf0, 0, 1.6, -0.035, { r: 0.06 }); q.box(0.5, 0.04, 0.03, 0x6cf5ff, 0, 2.25, -0.05, { m: 'glow', r: 0.01 }); q.cyl(0.06, 0.06, 2.7, 0xb8aee0, 0.42, 1.35, -0.02); for (const u of [-1, 1]) for (const y of [0.13, 0.78]) q.ball(0.018, 0xffd23f, u * 0.29, y, -0.062, { m: 'gloss', seg: 8, seg2: 6 }); });
     }
-    const c = new Kit(); c.tint = q.tint; c.puck(2.2, 0.08, 0xe9e4f5, 0, 2.74, 0, { seg: 48 }); c.ring(1.2, 0.03, 0xfff6c8, 0, 2.69, 0, { m: 'glow', seg: 48 }); c.ring(1.75, 0.05, 0xff7a4d, 0, 2.69, 0, { m: 'gloss', seg: 48 }); shell.add(c.build(false));
+    const c = new Kit(); c.tint = q.tint; c.puck(2.2, 0.08, 0xe9e4f5, 0, 2.74, 0, { seg: 48 }); c.ring(1.2, 0.03, 0xfff6c8, 0, 2.69, 0, { m: 'glow', seg: 48 }); c.ring(1.75, 0.05, 0xff7a4d, 0, 2.69, 0, { m: 'gloss', seg: 48 }); shell.add(c.build(false, true));
     q.box(2.5, 0.75, 0.1, 0xe9e4f5, 0, 0.38, -1.75); q.box(2.7, 0.14, 0.18, 0xff7a4d, 0, 0.8, -1.72, { m: 'gloss' }); q.box(2.7, 0.18, 0.18, 0xff7a4d, 0, 2.6, -1.72, { m: 'gloss' }); for (const s of [-1, 1]) q.cyl(0.07, 0.07, 1.8, 0xb8aee0, s * 1.27, 1.7, -1.7, { m: 'gloss' });
-    shell.add(q.build()); env.group.add(shell);
+    shell.add(q.build(true, true)); env.group.add(shell);
   }
   paintShip();
   counter(env, 1.96, 0.5, 0, -0.6, 0x5b4fb0, 0xf3efff, 0xff7a4d); counter(env, 0.5, 1.25, -0.68, 0.27, 0x5b4fb0, 0xf3efff, 0xff7a4d); counter(env, 0.5, 1.25, 0.68, 0.27, 0x5b4fb0, 0xf3efff, 0xff7a4d);
@@ -61,7 +61,7 @@ export default env => {
     env.button({ x: -0.85, y: Y + 0.008, z, r: 0.031, color: 0x5de06a, action: step(1) }); env.button({ x: -0.64, y: Y + 0.008, z, r: 0.031, color: 0xffb52e, action: step(-1) }); L.add(name, 0.12, 0.042, '#fff', '#3d3478', -0.745, Y + 0.004, z, -Math.PI / 2, Math.PI / 2);
   });
   if (!save.designed) {
-    let sure = false; const done = env.button({ x: -0.5, y: Y + 0.008, z: 0.27, r: 0.042, color: 0xe8335a, action() {
+    let sure = false; const done = env.button({ hides: true, x: -0.5, y: Y + 0.008, z: 0.27, r: 0.042, color: 0xe8335a, action() {
       if (!sure) { sure = true; sfx.ding(); return say2('Press DONE again to keep this look!'); }
       save.designed = true; for (const [key] of PARTS) own(`${key}_${save.me[key]}`); store(); done.on = false; done.g.visible = false; doneL.visible = false; confetti(new THREE.Vector3(-1.3, 1.9, 0.27)); sfx2.promo(); me.userData.wave = 2.5; me.userData.mood = 1; show(); say2('Looking good! New looks are sold on Zorptown.');
     } });

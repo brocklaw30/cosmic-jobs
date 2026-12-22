@@ -1,7 +1,8 @@
 // The booth used by every job and the shop, plus speech bubbles.
 import * as THREE from 'three';
 import { Kit, Screen, font, wrap } from '../kit.js';
-import { makeAlien } from '../aliens.js';
+import { shaft } from '../look.js';
+import { makeDoll } from '../aliens.js';
 import { toggleMusic } from '../audio.js';
 import { save } from '../save.js';
 import { travel } from '../core.js';
@@ -11,7 +12,7 @@ export function counter(env, w, d, x, z, base, top, trim) {
   const k = env.kit;
   k.box(w - 0.05, Y - 0.1, d - 0.05, base, x, (Y - 0.1) / 2 + 0.05, z, { r: 0.03 }); k.box(w - 0.09, 0.07, d - 0.09, 0x2d2740, x, 0.035, z);
   k.box(w, 0.05, d, top, x, Y - 0.025, z, { r: 0.018, m: 'gloss' }); k.box(w - 0.02, 0.022, d - 0.02, trim, x, Y - 0.062, z, { r: 0.008 });
-  env.solid(w, 0.9, d, x, Y - 0.45, z);
+  env.solid(w, 0.9, d, x, Y - 0.45, z); env.blots.push([x, 0.0115, z, w * 1.5, d * 1.35, 0.75]);
 }
 function doors(k, n, span, x, z, side, color, knob) {   // cupboard doors on the side that faces you
   for (let i = 0; i < n; i++) {
@@ -45,10 +46,10 @@ export function kiosk(env, t, { front = true, title, back = true, posters = [] }
   const r = new Kit(); r.box(2.34, 0.09, 2.6, t.roof, 0, 2.55, 0.28, { r: 0.04 }); r.box(2.1, 0.02, 2.3, 0xfff4e0, 0, 2.5, 0.28);
   for (let i = 0; i < 11; i++) { const c = i % 2 ? 0xffffff : t.awn, x = -1.05 + i * 0.21; r.box(0.21, 0.022, 0.62, c, x, 2.42, -1.24, { rx: -0.35, r: 0.008 }); r.cyl(0.105, 0.105, 0.022, c, x, 2.29, -1.53, { rx: Math.PI / 2 - 0.1, sz: 1.1 }); }
   for (let i = 0; i < 14; i++) { const u = i / 13 * 2 - 1; r.ball(0.024, [0xffe45c, 0xff8ad8, 0x7df0ff][i % 3], u * 0.96, 2.17 + 0.08 * Math.abs(Math.sin(u * 4.7)), -0.86, { m: 'glow', seg: 9, seg2: 7 }); }
-  r.lathe([[0.17, -0.08], [0.1, 0.02], [0.02, 0.05]], t.trim, 0, 2.4, 0.2, { m: 'gloss' }); r.ball(0.07, 0xfff6c8, 0, 2.34, 0.2, { m: 'glow' }); env.group.add(r.build(false));
+  r.lathe([[0.17, -0.08], [0.1, 0.02], [0.02, 0.05]], t.trim, 0, 2.4, 0.2, { m: 'gloss' }); r.ball(0.07, 0xfff6c8, 0, 2.34, 0.2, { m: 'glow' }); env.group.add(r.build(false, true)); env.group.add(shaft(0, 2.36, 0.2, 0.85, 2.3));
   k.box(1.72, 0.27, 0.06, t.trim, 0, 2.36, -0.86, { m: 'gloss' });
   const sign = new Screen(1.62, 0.2, 1024); sign.mesh.position.set(0, 2.36, -0.826); env.group.add(sign.mesh);
-  const board = text => sign.draw((c, w, h) => { c.fillStyle = '#241b4d'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd23f'; c.font = font(62); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, w / 2, h / 2 + 4, w - 40); }); board(title);
+  const board = text => sign.draw((c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#120a33'); g.addColorStop(1, '#3a2378'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(255,255,255,.05)'; for (let y = 0; y < h; y += 6) c.fillRect(0, y, w, 2); c.shadowColor = '#ff9a2e'; c.shadowBlur = 22; c.fillStyle = '#ffd23f'; c.font = font(62); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, w / 2, h / 2 + 4, w - 40); c.shadowBlur = 0; }); board(title);
   // way home
   k.box(0.2, 0.3, 0.05, t.trim, 0.93, 1.33, -0.8, { ry: -0.6 }); env.labels.add('SHIP', 0.15, 0.05, '#fff', '#3d3478', 0.914, 1.44, -0.774, 0, -0.6); env.labels.add('hold', 0.09, 0.035, '#fff', '#3d3478', 0.914, 1.215, -0.774, 0, -0.6);
   env.button({ x: 0.912, y: 1.32, z: -0.772, r: 0.042, color: 0x4fbcf5, rx: Math.PI / 2, ry: -0.6, hold: 0.6, action: () => travel('ship') });
@@ -62,14 +63,14 @@ export function radio(env, x, z, ry) {
   });
   env.button({ x, y: Y + 0.145, z, r: 0.02, color: 0x5de06a, action: toggleMusic });
 }
-export function bobble(env, x, z, y = Y) { const a = makeAlien(save.me); a.scale.setScalar(0.15); a.position.set(x, y + 0.03, z); env.group.add(a); env.kit.puck(0.055, 0.03, 0x8a4f2c, x, y + 0.015, z, { m: 'gloss' }); return a; }
+export function bobble(env, x, z, y = Y) { const a = makeDoll(save.me, 0.27); a.position.set(x, y + 0.165, z); env.group.add(a); env.kit.puck(0.055, 0.03, 0x8a4f2c, x, y + 0.015, z, { m: 'gloss' }); env.blots.push([x, y + 0.001, z, 0.2, 0.2, 0.5]); return a; }
 export function bell(env, x, z, action) {
   const k = env.kit; k.puck(0.062, 0.022, 0x2d2740, x, Y + 0.011, z); env.labels.add('SERVE', 0.13, 0.04, '#241b4d', '#ffd23f', x, Y + 0.003, z + 0.095, -Math.PI / 2);
   const b = env.button({ x, y: Y + 0.02, z, r: 0.048, ring: 0x2d2740, color: 0xffc21a, action }); b.cap.scale.y = 1.35; b.cap.add(new Kit().puck(0.012, 0.016, 0xffffff, 0, 0.044, 0, { m: 'gloss' }).build()); b.pos.y += 0.04; b.r = 0.075; return b;
 }
 export function bubble(env, w, h, x, y, z, ry, px = 512) {
   const s = new Screen(w, h, px); s.mesh.position.set(x, y, z); s.mesh.rotation.y = ry; s.mesh.visible = false; env.group.add(s.mesh);
-  s.base = (tail, fn, bg = '#fff') => { s.mesh.visible = true; s.draw((c, W, H) => { c.fillStyle = bg; c.beginPath(); c.roundRect(26, 8, W - 52, H - 44, 38); c.fill(); if (tail !== null) { const a = W * tail; c.beginPath(); c.moveTo(a - 24, H - 42); c.lineTo(a - 6, H - 2); c.lineTo(a + 30, H - 42); c.fill(); } c.fillStyle = '#241b4d'; c.textAlign = 'center'; c.textBaseline = 'middle'; fn(c, W, H - 36); }); };
+  s.base = (tail, fn, bg = '#fff') => { s.mesh.visible = true; s.draw((c, W, H) => { c.shadowColor = 'rgba(30,14,80,.55)'; c.shadowBlur = 14; c.fillStyle = bg; c.beginPath(); c.roundRect(26, 8, W - 52, H - 44, 38); c.fill(); c.shadowBlur = 0; c.strokeStyle = '#241b4d'; c.lineWidth = 7; c.stroke(); c.fillStyle = bg; if (tail !== null) { const a = W * tail; c.beginPath(); c.moveTo(a - 24, H - 42); c.lineTo(a - 6, H - 2); c.lineTo(a + 30, H - 42); c.fill(); } c.fillStyle = '#241b4d'; c.textAlign = 'center'; c.textBaseline = 'middle'; fn(c, W, H - 36); }); };
   s.say = (text, tail = 0.5, size = 46) => s.base(tail, (c, W, H) => { let z = size + 2, n; do { z -= 2; c.font = font(z, 800); n = 1; let l = ''; for (const w of text.split(' ')) { if (l && c.measureText(l + w + ' ').width > W - 100) { n++; l = ''; } l += w + ' '; } } while (z > 20 && n * z * 1.16 > H - 40); wrap(c, text, W / 2, H / 2 + 4, W - 100, z * 1.16); });
   s.hide = () => { s.mesh.visible = false; }; return s;
 }
@@ -90,8 +91,10 @@ export function poster(env, { big, small, bg = '#e8335a', fg = '#fff', w = 0.42,
 // a big roadside sign outside, bunting, and saucers flying by
 export function scenery(env, title, sub, color) {
   const k = new Kit(), css = '#' + color.toString(16).padStart(6, '0'); k.box(3.5, 1.7, 0.2, 0x241b4d, 4.6, 3.5, -7.5, { ry: -0.45, r: 0.12 }); for (const x of [-1.1, 1.1]) k.cyl(0.1, 0.14, 3, 0x8f94ab, 4.6 + x, 1.3, -7.5 + x * 0.48, { m: 'gloss' }); for (let i = 0; i < 26; i++) { const u = i / 26 * 4, s = u | 0, f = u - s, x = [-1.68 + f * 3.36, 1.68, 1.68 - f * 3.36, -1.68][s], y = [0.78, 0.78 - f * 1.56, -0.78, -0.78 + f * 1.56][s]; k.ball(0.06, i % 2 ? 0xffe45c : color, 4.6 + x * 0.9 - 0.05, 3.5 + y, -7.5 + x * 0.435 + 0.13, { m: 'glow', seg: 8, seg2: 6 }); }
-  for (let i = 0; i < 12; i++) { const u = i / 11 * 2 - 1, c = [0xe8335a, 0xffd23f, 0x4fbcf5, 0x5de06a][i % 4]; for (const s of [-1, 1]) k.cyl(0.06, 0.0005, 0.12, c, s * 1.02, 2.32 + Math.abs(u) * 0.12, 0.3 + u * 1.05, { seg: 3, sx: 0.12 }); } env.group.add(k.build(false));
+  for (let i = 0; i < 12; i++) { const u = i / 11 * 2 - 1, c = [0xe8335a, 0xffd23f, 0x4fbcf5, 0x5de06a][i % 4]; for (const s of [-1, 1]) k.cyl(0.06, 0.0005, 0.12, c, s * 1.02, 2.32 + Math.abs(u) * 0.12, 0.3 + u * 1.05, { seg: 3, sx: 0.12 }); }   k.lathe([[3.9, -0.02], [3.85, 0.012], [2.2, 0.012]], 0x3d3560, 0, 0.012, -0.6, { seg: 56 }); k.ring(3.55, 0.035, color, 0, 0.03, -0.6, { m: 'glow', seg: 72, seg2: 4 }); k.ring(3.1, 0.018, 0xffffff, 0, 0.026, -0.6, { m: 'glow', seg: 72, seg2: 4 }); for (let i = 0; i < 20; i++) { const a = i * 0.31416; k.ball(0.05, i % 2 ? 0xffe45c : color, Math.cos(a) * 3.85, 0.05, -0.6 + Math.sin(a) * 3.85, { m: 'glow', seg: 8, seg2: 5 }); }
+  for (const [x, z] of [[-3.1, -2.6], [3.1, -2.6], [-2.2, -3.7], [2.2, -3.7]]) { k.cyl(0.04, 0.07, 1.7, 0x59617d, x, 0.85, z, { m: 'gloss' }); k.ball(0.15, 0xfff0c0, x, 1.82, z, { m: 'glow' }); k.lathe([[0.2, 0], [0.1, 0.1], [0.02, 0.14]], 0x3d3560, x, 1.9, z, { m: 'gloss' }); }
+  k.spark(4.6, 3.5, -7.2, 7, color); env.group.add(k.build(false, true));
   const s = new Screen(3.1, 1.35, 640); s.draw((c, W, H) => { c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = css; c.shadowBlur = 26; c.fillStyle = '#fff'; c.font = font(86); wrap(c, title, W / 2, H * 0.38, W - 30, 84); c.fillStyle = css; c.font = font(34, 800); c.fillText(sub, W / 2, H * 0.84, W - 40); }); s.mesh.position.set(4.55, 3.5, -7.37); s.mesh.rotation.y = -0.45; env.group.add(s.mesh);
-  const fly = [0, 1, 2].map(i => { const q = new Kit(); q.lathe([[0.0001, -0.2], [0.6, 0], [0.3, 0.2], [0.0001, 0.2]], [0xff6fb0, 0xffd23f, 0x7be0a8][i], 0, 0, 0, { m: 'gloss' }); q.dome(0.28, 0xbff6ff, 0, 0.18, 0, { m: 'gloss' }); for (let j = 0; j < 8; j++) q.ball(0.05, 0xffe45c, Math.cos(j * 0.785) * 0.5, -0.04, Math.sin(j * 0.785) * 0.5, { m: 'glow', seg: 7, seg2: 5 }); const m = q.build(false); env.group.add(m); return m; });
+  const fly = [0, 1, 2].map(i => { const q = new Kit(); q.lathe([[0.0001, -0.2], [0.6, 0], [0.3, 0.2], [0.0001, 0.2]], [0xff6fb0, 0xffd23f, 0x7be0a8][i], 0, 0, 0, { m: 'gloss' }); q.dome(0.28, 0xbff6ff, 0, 0.18, 0, { m: 'gloss' }); for (let j = 0; j < 8; j++) q.ball(0.05, 0xffe45c, Math.cos(j * 0.785) * 0.5, -0.04, Math.sin(j * 0.785) * 0.5, { m: 'glow', seg: 7, seg2: 5 }); const m = q.build(false, true); env.group.add(m); return m; });
   return t => { fly.forEach((m, i) => { const u = ((t * (0.05 + i * 0.013) + i * 0.37) % 1) * 2 - 1; m.position.set(u * 34 * (i % 2 ? -1 : 1), 7 + i * 2.6 + Math.sin(t * 1.3 + i) * 0.6, -20 - i * 7); m.rotation.set(0, t, Math.sin(t + i) * 0.2); m.scale.setScalar(1.6); }); };
 }

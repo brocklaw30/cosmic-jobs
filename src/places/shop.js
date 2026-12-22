@@ -17,12 +17,12 @@ export function todays(kinds) {   // about 60% of each department, a few at half
   return list.map(p => ({ p, sale: sale.includes(p.id), price: sale.includes(p.id) ? Math.ceil(p.price / 2) : p.price }));
 }
 export default env => {
-  env.group.add(makeWorld({ top: 0x1b1050, low: 0xe86fc0, ground: 0x6b58c8, ground2: 0x8a6fe0, moons: [[9, 0x7be0a8, -40, 38, -90, 0xffd23f], [5, 0xffb0d8, 38, 36, -80]], props: k => {
+  env.group.add(makeWorld({ mid: 0x5a2498, nebA: 0xff4fc8, nebB: 0x5fd0ff, neb: 0.8, cloud: 0.4, sun: 0xffb0f0, seed: 30, rimA: 0xff5fd0, rimB: 0x5fe8ff, crystal: 0xffe45c, motes: { color: 0xffe45c, color2: 0xff8ae0, size: 0.07, fall: -0.08, sway: 0.6, n: 180 }, top: 0x150a42, low: 0xe858b8, ground: 0x5a48b8, ground2: 0x7a50c8, moons: [[9, 0x7be0a8, -40, 38, -90, 0xffd23f], [5, 0xffb0d8, 38, 36, -80]], props: k => {
     for (let i = 0; i < 26; i++) { const a = i * 2.4, d = 8 + i * 0.8, x = Math.cos(a) * d, z = Math.sin(a) * d - 4; if (Math.abs(x) < 4 && z > -5) continue; const h = 2 + (i * 7 % 6), c = [0xff6fb0, 0x4fbcf5, 0xffb52e, 0x5de0a0, 0xa67cf5][i % 5]; k.box(1.5, h, 1.5, c, x, h / 2 - 0.1, z, { ry: a, r: 0.12 }); k.dome(0.6, 0xffffff, x, h - 0.12, z); for (let y = 0.7; y < h - 0.4; y += 0.7) k.box(1.54, 0.26, 1.0, y % 1.4 < 0.7 ? 0xfff2a8 : 0xbff6ff, x, y, z, { ry: a, m: 'glow', r: 0.03, seg: 1 }); } } }));
   const { board } = kiosk(env, { base: 0x3fae8a, top: 0xfff3fa, trim: 0xff6fb0, metal: 0xe9d9ff, wall: 0x8a6fe0, wall2: 0x9c84ec, roof: 0xffb52e, awn: 0x3fae8a, tileA: 0xfff3fa, tileB: 0xffb0d8, dark: 0x2d2740 }, { title: '' });
   const k = env.kit, money = () => board(`NEW STOCK DAILY    YOU HAVE $${save.money}`); money();
   const say = bubble(env, 0.7, 0.42, 0.72, 1.86, -1.35, -0.4), keeper = makeAlien({ color: 1, body: 1, eyes: 3, mouth: 1, pattern: 1, hat: 0, extra: 2, outfit: 0 }); keeper.position.set(0, 0.19, -1.45); env.group.add(keeper);
-  const talk = (t, m = 0) => { say.say(t, 0.15, 44); keeper.userData.mood = m; keeper.userData.wave = m > 0 ? 1.4 : 0; babble(1.6, 5); };
+  const talk = (t, m = 0) => { say.say(t, 0.15, 44); keeper.userData.mood = m; keeper.userData.wave = m > 0 ? 1.4 : 0; keeper.userData.talk = Math.min(2.6, 0.5 + t.length * 0.035); babble(1.6, 5); };
   k.box(0.42, 0.02, 0.3, 0x2d2740, 0, Y + 0.01, -0.52, { m: 'gloss' }); k.box(0.36, 0.024, 0.24, 0x5de06a, 0, Y + 0.011, -0.52); env.labels.add('PUT IT HERE TO BUY', 0.34, 0.045, '#241b4d', '#5de06a', 0, Y + 0.0245, -0.44, -Math.PI / 2);
   k.box(0.24, 0.15, 0.18, 0xff6fb0, -0.5, Y + 0.075, -0.74, { r: 0.04, m: 'gloss' }); k.box(0.2, 0.09, 0.03, 0x1b1440, -0.5, Y + 0.2, -0.77, { rx: -0.2 }); for (let i = 0; i < 9; i++) k.puck(0.011, 0.012, [0xffffff, 0xffd23f, 0x7df0ff][i % 3], -0.55 + (i % 3) * 0.05, Y + 0.153, -0.75 + (i / 3 | 0) * 0.034, { m: 'gloss' }); radio(env, 0.6, -0.73, -0.25);
   // shelves are restocked every time you change department
@@ -34,7 +34,7 @@ export default env => {
     clear(); dept = d; shelf = new Env();
     todays(DEPARTMENTS[d][1]).forEach(({ p, sale, price }, i) => { cost[p.id] = price;
       const s = spot(i), mine = owns(p.id); if (s.y > Y) shelf.kit.box(0.24, 0.11, 0.255, 0xe9d9ff, s.x, Y + 0.055, s.z);
-      const b = shelf.bin('p_' + p.id, s.x, s.y, s.z, { ...s, tray: sale && !mine ? 0xe8335a : [0xffb52e, 0x4fbcf5, 0xa67cf5, 0xff6fb0][(i >> 1) % 4], count: 1, reach: 0.14, label: mine ? `${p.name}: OWNED` : sale ? `SALE! ${p.name} $${price}` : `${p.name}  $${price}` });
+      const b = shelf.bin('p_' + p.id, s.x, s.y, s.z, { ...s, live: true, tray: sale && !mine ? 0xe8335a : [0xffb52e, 0x4fbcf5, 0xa67cf5, 0xff6fb0][(i >> 1) % 4], count: 1, reach: 0.14, label: mine ? `${p.name}: OWNED` : sale ? `SALE! ${p.name} $${price}` : `${p.name}  $${price}` });
       home[p.id] = b.pos.clone(); if (mine) { b.g.visible = false; shelf.bins.splice(shelf.bins.indexOf(b), 1); }
     });
     shelf.finish(); env.group.add(shelf.group); env.bins = shelf.bins; env.surfaces.push(...shelf.surfaces); lamps.forEach((l, i) => { l.visible = i === d; });

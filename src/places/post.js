@@ -19,12 +19,12 @@ export default env => {
     id: 'post', title: 'PARCEL POST', emptyLine: 'You want me to mail... air?', welcome: 'Welcome to Parcel Post! Pack the box, stamp it, then ring the bell. Lost parcels make me sweat.',
     posters: [{ big: 'WE MAIL ANYTHING*', small: '*except black holes, again', bg: '#5b3fc0' }, { big: 'THIS SIDE UP', small: 'In space, all sides are up. Good luck!', bg: '#4fbcf5' }],
     theme: { base: 0x8a5cf0, top: 0xf2f6ff, trim: 0x4fbcf5, metal: 0xc9d4e8, wall: 0x7fc8f0, wall2: 0x94d6f8, roof: 0x5b3fc0, awn: 0x4fbcf5, tileA: 0xf2f6ff, tileB: 0xa9d8f5, dark: 0x2d2740 },
-    world: { top: 0x1d2a78, low: 0xa8e6ff, ground: 0xf4fbff, ground2: 0xb5dcf5, moons: [[10, 0xc8b6ff, 40, 36, -90, 0xffffff], [4, 0xffc4ec, -40, 40, -80]], props: k => {
+    world: { mid: 0x2f58b8, nebA: 0x5fffc8, nebB: 0xa06fff, neb: 0.35, cloud: 0.35, aurora: 1.0, sun: 0xd8f4ff, seed: 14, rimA: 0xa88aff, rimB: 0x7af0ff, crystal: 0x6fd8ff, motes: { color: 0xffffff, size: 0.055, fall: -0.42, sway: 0.35, n: 420, solid: 1 }, top: 0x0f1a5a, low: 0x7fc4f0, ground: 0xc2def8, ground2: 0x86aee6, moons: [[10, 0xc8b6ff, 40, 36, -90, 0xffffff], [4, 0xffc4ec, -40, 40, -80]], props: k => {
       for (let i = 0; i < 26; i++) { const a = i * 2.4, d = 6 + i * 0.9, x = Math.cos(a) * d, z = Math.sin(a) * d - 3, s = 0.8 + (i * 7 % 5) * 0.35; if (Math.abs(x) < 3.2 && z > -4) continue;
         k.at(x, 0, z, a, s, () => { if (i % 3 === 0) for (let j = 0; j < 5; j++) k.cyl(0.0001, 0.16 - j * 0.015, 1.5 - j * 0.2, j % 2 ? 0x8fd8ff : 0xc9f0ff, Math.cos(j * 1.4) * 0.2, 0.6, Math.sin(j * 1.4) * 0.2, { seg: 5, rz: -Math.cos(j * 1.4) * 0.3, rx: Math.sin(j * 1.4) * 0.3, m: 'gloss' }); else if (i % 3 === 1) { k.cyl(0.07, 0.07, 0.8, 0x7a4a28, 0, 0.4, 0); for (let j = 0; j < 3; j++) { k.cyl(0.02, 0.55 - j * 0.13, 0.6, 0x4fb8a8, 0, 0.8 + j * 0.35, 0, { seg: 10 }); k.cyl(0.015, 0.3 - j * 0.07, 0.3, 0xffffff, 0, 0.97 + j * 0.35, 0, { seg: 10 }); } } else { k.box(0.6, 0.45, 0.5, 0xd9a066, 0, 0.18, 0, { ry: 0.3 }); k.box(0.61, 0.46, 0.09, 0xe8447a, 0, 0.18, 0, { ry: 0.3 }); k.box(0.4, 0.3, 0.35, 0xc98d52, 0.1, 0.54, 0, { ry: 0.9 }); } }); } } },
     setup(e, a) {
       api = a; const k = e.kit;
-      [...GOODS, ...GIANTS].forEach((t, i) => { const g = e.bin(t, i % 2 ? 0.84 : 0.57, Y, -0.2 + (i >> 1) * 0.275, { tray: i > 5 ? 0xe8335a : 0x4fbcf5, count: 1 }); if (i > 5) { g.g.scale.setScalar(1.7); } });
+      [...GOODS, ...GIANTS].forEach((t, i) => { const g = e.bin(t, i % 2 ? 0.84 : 0.57, Y, -0.2 + (i >> 1) * 0.275, { tray: i > 5 ? 0xe8335a : 0x4fbcf5, count: 1, live: i > 5 }); if (i > 5) { g.g.scale.setScalar(1.7); } });
       STAMPS.forEach((t, i) => { const z = -0.2 + i * 0.19; e.bin(t, -0.55, Y, z, { w: 0.2, d: 0.17, tray: 0x5b3fc0, side: 'l', label: ITEMS[t].name.replace(' stamp', '') }); });
       RIBBONS.forEach((t, i) => e.bin(t, -0.55, Y, 0.4 + i * 0.21, { w: 0.2, d: 0.18, tray: 0xe8447a, side: 'l', count: 1 }));
       // scale, parcels piled behind
